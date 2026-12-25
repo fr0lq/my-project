@@ -1,1575 +1,444 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl" class="dark">
+<html lang="ar" dir="rtl">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>محاكي الأتمتة والأجهزة الدقيقة | Industrial Automation & P&ID Simulator</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-    <script>
-        tailwind.config = {
-            darkMode: 'class',
-            theme: {
-                extend: {
-                    fontFamily: {
-                        sans: ['Cairo', 'sans-serif'],
-                        mono: ['JetBrains Mono', 'monospace'],
-                    },
-                    colors: {
-                        scada: {
-                            bg: '#090d16',
-                            panel: '#111827',
-                            card: '#1a2234',
-                            border: '#2d3748',
-                            accent: '#00f0ff',
-                            amber: '#f59e0b',
-                            danger: '#ef4444',
-                            success: '#10b981'
-                        }
-                    }
-                }
-            }
-        }
-    </script>
-    <style>
-        body {
-            background-color: #090d16;
-            color: #e2e8f0;
-            overflow-x: hidden;
-        }
-        /* Grid background for P&ID */
-        .pid-grid {
-            background-size: 24px 24px;
-            background-image: 
-                linear-gradient(to right, rgba(45, 55, 72, 0.25) 1px, transparent 1px),
-                linear-gradient(to bottom, rgba(45, 55, 72, 0.25) 1px, transparent 1px);
-        }
-        /* Flow Animation */
-        @keyframes flowDash {
-            to {
-                stroke-dashoffset: -24;
-            }
-        }
-        .pipe-flow {
-            stroke-dasharray: 12 12;
-            animation: flowDash 0.8s linear infinite;
-        }
-        .pipe-flow-fast {
-            stroke-dasharray: 12 12;
-            animation: flowDash 0.35s linear infinite;
-        }
-        .pipe-flow-reverse {
-            stroke-dasharray: 12 12;
-            animation: flowDash 0.8s linear infinite reverse;
-        }
-        /* Custom Scrollbar */
-        ::-webkit-scrollbar {
-            width: 6px;
-            height: 6px;
-        }
-        ::-webkit-scrollbar-track {
-            background: #111827;
-        }
-        ::-webkit-scrollbar-thumb {
-            background: #374151;
-            border-radius: 3px;
-        }
-        ::-webkit-scrollbar-thumb:hover {
-            background: #4b5563;
-        }
-        /* LCD Screen Effect for Calibrator */
-        .fluke-lcd {
-            background: linear-gradient(135deg, #9eb397 0%, #8aa182 100%);
-            color: #142111;
-            box-shadow: inset 0 2px 8px rgba(0,0,0,0.4);
-            font-family: 'JetBrains Mono', monospace;
-        }
-        .glow-cyan {
-            box-shadow: 0 0 12px rgba(0, 240, 255, 0.35);
-        }
-        .glow-red {
-            box-shadow: 0 0 15px rgba(239, 68, 68, 0.6);
-        }
-        .pulse-alarm {
-            animation: pulseAlarm 1s infinite;
-        }
-        @keyframes pulseAlarm {
-            0%, 100% { opacity: 1; }
-            50% { opacity: 0.3; }
-        }
-        .interactive-device {
-            cursor: pointer;
-            transition: filter 0.2s ease;
-        }
-        .interactive-device:hover {
-            filter: drop-shadow(0 0 6px #00f0ff);
-        }
-        .selected-device {
-            filter: drop-shadow(0 0 8px #f59e0b) !important;
-        }
-    </style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DCS-SCADA PRO v1.1 | محاكي الأتمتة والأجهزة الدقيقة</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --panel: #111827;
+      --card: #1e293b;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --cyan: #06b6d4;
+      --green: #10b981;
+      --amber: #f59e0b;
+      --red: #ef4444;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, 'Segoe UI', Tahoma, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 40px; }
+    header {
+      background: #0f172a; border-bottom: 1px solid var(--border);
+      padding: 12px 16px; display: flex; flex-wrap: wrap; gap: 10px;
+      align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 50;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .badge { background: var(--cyan); color: #0b1120; font-weight: 800; padding: 3px 8px; border-radius: 6px; font-size: 12px; }
+    .score-box { background: var(--card); border: 1px solid var(--border); padding: 6px 12px; border-radius: 8px; font-size: 13px; display: flex; gap: 12px; align-items: center; }
+    .score-num { color: var(--green); font-weight: 800; font-size: 15px; }
+    .btn {
+      background: var(--card); color: var(--text); border: 1px solid var(--border);
+      padding: 8px 12px; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 13px; transition: 0.2s;
+    }
+    .btn:hover { border-color: var(--cyan); }
+    .btn.active { background: var(--cyan); color: #0b1120; border-color: var(--cyan); }
+    .btn.danger { background: rgba(239,68,68,0.15); border-color: var(--red); color: #fca5a5; }
+    .btn.danger:hover { background: var(--red); color: white; }
+    .btn.success { background: rgba(16,185,129,0.15); border-color: var(--green); color: #6ee7b7; }
+    .tabs { display: flex; flex-wrap: wrap; gap: 8px; padding: 14px 16px 0; max-width: 1100px; margin: auto; }
+    .container { max-width: 1100px; margin: 14px auto; padding: 0 16px; display: grid; gap: 14px; }
+    .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
+    .panel h3 { margin: 0 0 12px; font-size: 15px; color: var(--cyan); display: flex; justify-content: space-between; align-items: center; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
+    .hidden { display: none !important; }
+
+    /* P&ID Visual */
+    .pid-stage {
+      background: radial-gradient(#1e293b 1px, transparent 1px); background-size: 18px 18px;
+      border: 1px solid var(--border); border-radius: 10px; padding: 20px;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-around; gap: 16px; position: relative;
+    }
+    .device {
+      background: var(--card); border: 2px solid var(--border); border-radius: 10px;
+      padding: 12px 16px; text-align: center; min-width: 120px; cursor: pointer; transition: 0.2s;
+    }
+    .device:hover { border-color: var(--cyan); transform: translateY(-2px); }
+    .device.running { border-color: var(--green); box-shadow: 0 0 14px rgba(16,185,129,0.25); }
+    .device.fault { border-color: var(--red); animation: pulse 1s infinite; }
+    @keyframes pulse { 0%,100% { box-shadow: 0 0 0 rgba(239,68,68,0.4); } 50% { box-shadow: 0 0 18px rgba(239,68,68,0.8); } }
+    .tag { font-weight: 800; color: var(--amber); font-size: 14px; }
+    .val { font-size: 18px; font-weight: 800; margin: 4px 0; font-family: monospace; color: var(--cyan); }
+    .sub { font-size: 11px; color: var(--muted); }
+    .pipe { font-size: 20px; color: var(--muted); font-weight: bold; }
+
+    /* Fluke Calibrator */
+    .fluke { background: #1e293b; border: 3px solid #f59e0b; border-radius: 12px; padding: 14px; }
+    .fluke-screen {
+      background: #9ead86; color: #111827; font-family: monospace; padding: 12px;
+      border-radius: 6px; border: 2px solid #334155; margin-bottom: 12px;
+    }
+    .fluke-big { font-size: 28px; font-weight: 900; }
+
+    /* Logic Gates Lab */
+    .switch-row { display: flex; align-items: center; justify-content: space-between; background: var(--card); padding: 10px 14px; border-radius: 8px; margin-bottom: 8px; border: 1px solid var(--border); }
+    .lamp { width: 18px; height: 18px; border-radius: 50%; background: #334155; display: inline-block; transition: 0.2s; }
+    .lamp.on { background: var(--green); box-shadow: 0 0 12px var(--green); }
+    .lamp.trip { background: var(--red); box-shadow: 0 0 12px var(--red); }
+    .gate-box { background: #0f172a; border: 2px solid var(--cyan); border-radius: 10px; padding: 14px; text-align: center; margin: 10px 0; }
+    .tooltip-bar {
+      background: rgba(6,182,212,0.12); border: 1px solid var(--cyan); color: #cffafe;
+      padding: 10px 14px; border-radius: 8px; font-size: 13px; margin-bottom: 10px;
+    }
+    input[type="range"] { width: 100%; accent-color: var(--cyan); }
+    .status-pill { padding: 3px 8px; border-radius: 99px; font-size: 11px; font-weight: 700; }
+    .ok { background: rgba(16,185,129,0.2); color: #6ee7b7; }
+    .err { background: rgba(239,68,68,0.2); color: #fca5a5; }
+  </style>
 </head>
-<body class="min-h-screen flex flex-col select-none">
+<body>
 
-    <!-- Top SCADA Header Bar -->
-    <header class="bg-scada-panel border-b border-scada-border px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 sticky top-0 z-40 shadow-lg">
-        <div class="flex items-center gap-3">
-            <div class="w-10 h-10 rounded-lg bg-cyan-500/10 border border-cyan-500/40 flex items-center justify-center text-cyan-400">
-                <i class="fa-solid fa-microchip text-xl"></i>
-            </div>
-            <div>
-                <div class="flex items-center gap-2">
-                    <h1 class="text-base sm:text-lg font-bold text-white tracking-wide">DCS-SCADA <span class="text-cyan-400">PRO</span></h1>
-                    <span class="text-[10px] bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 px-2 py-0.5 rounded font-mono">ONLINE • 100ms SCAN</span>
-                </div>
-                <p class="text-xs text-slate-400">محاكي هندسة الأتمتة والأجهزة الدقيقة والتحكم بالعمليات (Instrumentation & Control)</p>
-            </div>
+<header>
+  <div class="brand">
+    <span class="badge">v1.1 PRO</span>
+    <div>
+      <div style="font-weight:800;font-size:15px;">DCS-SCADA PRO</div>
+      <div style="font-size:11px;color:var(--muted);">محاكي الأتمتة والأجهزة الدقيقة</div>
+    </div>
+  </div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+    <button class="btn" id="learnToggle" onclick="toggleLearn()">📖 دليل الرموز: متوقف</button>
+    <div class="score-box">
+      <span>الأعطال المُصلحة: <span class="score-num" id="scoreVal">0</span></span>
+      <span>الحالة: <span id="sysBadge" class="status-pill ok">طبيعي</span></span>
+    </div>
+  </div>
+</header>
+
+<div class="tabs">
+  <button class="btn active" onclick="openTab('pid', this)">1. حلقة الضغط (P&ID)</button>
+  <button class="btn" onclick="openTab('logic', this)">2. مختبر الدوائر الرقمية (Logic Lab)</button>
+  <button class="btn" onclick="openTab('faults', this)">3. تشخيص الأعطال</button>
+</div>
+
+<div class="container">
+  <!-- Learn Mode Info Banner -->
+  <div id="learnBanner" class="tooltip-bar hidden">
+    <strong>💡 وضع التعلّم مفعّل:</strong> اضغط على أي جهاز في المخطط (مثل <code>PT-101</code> أو <code>PCV-101</code> أو <code>P-101</code>) ليظهر لك شرحه البسيط هنا.
+  </div>
+
+  <!-- TAB 1: P&ID + FLUKE -->
+  <div id="tab-pid">
+    <div class="panel">
+      <h3>
+        <span>مخطط حلقة التحكم في الضغط (Pressure Loop)</span>
+        <span style="display:flex;gap:6px;">
+          <button class="btn success" onclick="togglePump()" id="pumpBtn">▶ تشغيل المضخة</button>
+          <button class="btn danger" onclick="triggerESD()">🛑 إيقاف طارئ ESD</button>
+        </span>
+      </h3>
+
+      <div class="pid-stage">
+        <div class="device" id="dev-p101" onclick="inspect('P-101')">
+          <div class="tag">P-101</div>
+          <div class="val" id="val-p101">OFF</div>
+          <div class="sub">مضخة التغذية</div>
         </div>
-
-        <!-- Scenario Selector Tabs -->
-        <div class="flex flex-wrap items-center gap-1.5 bg-scada-bg p-1 rounded-xl border border-scada-border">
-            <button onclick="switchScenario(1)" id="tab-scen-1" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 bg-cyan-600 text-white shadow">
-                <i class="fa-solid fa-gauge-high"></i>
-                <span>1. حلقة الضغط والتدفق (Pressure Loop)</span>
-            </button>
-            <button onclick="switchScenario(2)" id="tab-scen-2" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 text-slate-400 hover:text-white hover:bg-scada-card">
-                <i class="fa-solid fa-temperature-three-quarters"></i>
-                <span>2. مفاعل الحرارة والمستوى (Reactor)</span>
-            </button>
-            <button onclick="switchScenario(3)" id="tab-scen-3" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 text-slate-400 hover:text-white hover:bg-scada-card">
-                <i class="fa-solid fa-shield-halved"></i>
-                <span>3. نظام الحماية والسلامة (SIS / ESD)</span>
-            </button>
+        <div class="pipe">⟵</div>
+        <div class="device" id="dev-pcv" onclick="inspect('PCV-101')">
+          <div class="tag">PCV-101</div>
+          <div class="val" id="val-pcv">0%</div>
+          <div class="sub">صمام تحكم هوائي</div>
         </div>
-
-        <!-- Global Alarms & Emergency Stop -->
-        <div class="flex items-center gap-3">
-            <!-- Alarm Banner -->
-            <div id="alarm-indicator" class="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-xs font-mono">
-                <span id="alarm-dot" class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
-                <span id="alarm-text" class="text-emerald-400">SYSTEM NORMAL</span>
-            </div>
-
-            <!-- Reset / ESD Button -->
-            <button onclick="triggerESD()" id="btn-esd" class="px-3 py-1.5 rounded-lg bg-red-600 hover:bg-red-500 active:scale-95 text-white font-bold text-xs sm:text-sm border-2 border-red-400 shadow-lg flex items-center gap-1.5 transition">
-                <i class="fa-solid fa-octagon-exclamation"></i>
-                <span>ESD إيقاف طارئ</span>
-            </button>
+        <div class="pipe">⟵</div>
+        <div class="device" id="dev-v101" onclick="inspect('V-101')">
+          <div class="tag">V-101</div>
+          <div class="val" id="val-press">0.0 Bar</div>
+          <div class="sub">الخزان المضغوط</div>
         </div>
-    </header>
-
-    <!-- Main Workspace Grid -->
-    <main class="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-3 p-3 max-w-[1920px] w-full mx-auto">
-
-        <!-- LEFT COLUMN: Guided SOP & Engineering Knowledge (3 Cols on LG) -->
-        <aside class="lg:col-span-3 flex flex-col gap-3 order-2 lg:order-1">
-            
-            <!-- Guided Training Mode (SOP) Card -->
-            <div class="bg-scada-panel border border-scada-border rounded-xl p-3.5 flex flex-col gap-3 shadow-md">
-                <div class="flex items-center justify-between border-b border-scada-border pb-2">
-                    <div class="flex items-center gap-2">
-                        <i class="fa-solid fa-clipboard-check text-amber-400"></i>
-                        <h2 class="font-bold text-sm text-white">دليل التشغيل القياسي (SOP)</h2>
-                    </div>
-                    <span id="sop-progress-badge" class="text-xs font-mono bg-amber-500/20 text-amber-300 px-2 py-0.5 rounded">0 / 5</span>
-                </div>
-
-                <p class="text-xs text-slate-300 leading-relaxed">
-                    القاعدة الذهبية لتشغيل أي آلة أو حلقة تحكم دقيقة في المصانع تتبع 5 مراحل هندسية إلزامية. نفّذ الخطوات بالترتيب:
-                </p>
-
-                <!-- Steps Accordion/List -->
-                <div id="sop-steps-container" class="flex flex-col gap-2 max-h-[380px] overflow-y-auto pr-1">
-                    <!-- Populated dynamically by JS -->
-                </div>
-
-                <div class="flex items-center justify-between pt-2 border-t border-scada-border">
-                    <button onclick="resetSimulation()" class="text-xs bg-slate-800 hover:bg-slate-700 text-slate-300 px-3 py-1.5 rounded-lg border border-slate-600 transition flex items-center gap-1.5">
-                        <i class="fa-solid fa-rotate-right"></i>
-                        <span>إعادة ضبط المصنع</span>
-                    </button>
-                    <button onclick="openTheoryModal()" class="text-xs bg-cyan-900/40 hover:bg-cyan-800/60 text-cyan-300 px-3 py-1.5 rounded-lg border border-cyan-700/50 transition flex items-center gap-1.5">
-                        <i class="fa-solid fa-book-open"></i>
-                        <span>المعادلات والأساسيات</span>
-                    </button>
-                </div>
-            </div>
-
-            <!-- Fault Injection & Troubleshooting Panel -->
-            <div class="bg-scada-panel border border-scada-border rounded-xl p-3.5 flex flex-col gap-3 shadow-md">
-                <div class="flex items-center justify-between border-b border-scada-border pb-2">
-                    <div class="flex items-center gap-2">
-                        <i class="fa-solid fa-triangle-exclamation text-red-400"></i>
-                        <h2 class="font-bold text-sm text-white">محاكاة الأعطال (Troubleshooting)</h2>
-                    </div>
-                    <span id="fault-status-tag" class="text-[11px] font-mono bg-emerald-500/20 text-emerald-400 px-2 py-0.5 rounded">NO FAULT</span>
-                </div>
-
-                <p class="text-xs text-slate-400">
-                    اختبر مهاراتك في تشخيص أعطال الأجهزة الدقيقة عبر توليد عطل ومراقبة إشارة <span class="font-mono text-cyan-400">4-20mA</span> واستجابة الصمام:
-                </p>
-
-                <div class="grid grid-cols-2 gap-2">
-                    <button onclick="injectFault('WIRE_BREAK')" class="text-xs bg-scada-card hover:bg-red-950/40 border border-scada-border hover:border-red-500/50 p-2 rounded-lg text-right transition">
-                        <div class="font-bold text-red-400 font-mono">0 mA Wire Break</div>
-                        <div class="text-[11px] text-slate-400">انقطاع سلك المرسل</div>
-                    </button>
-                    <button onclick="injectFault('AIR_LOSS')" class="text-xs bg-scada-card hover:bg-red-950/40 border border-scada-border hover:border-red-500/50 p-2 rounded-lg text-right transition">
-                        <div class="font-bold text-amber-400 font-mono">Air Supply Loss</div>
-                        <div class="text-[11px] text-slate-400">فقدان هواء التشغيل</div>
-                    </button>
-                    <button onclick="injectFault('STUCK_VALVE')" class="text-xs bg-scada-card hover:bg-red-950/40 border border-scada-border hover:border-red-500/50 p-2 rounded-lg text-right transition">
-                        <div class="font-bold text-amber-400 font-mono">Stuck Valve</div>
-                        <div class="text-[11px] text-slate-400">تصلب ميكانيكي بالصمام</div>
-                    </button>
-                    <button onclick="injectFault('SENSOR_DRIFT')" class="text-xs bg-scada-card hover:bg-red-950/40 border border-scada-border hover:border-red-500/50 p-2 rounded-lg text-right transition">
-                        <div class="font-bold text-purple-400 font-mono">Sensor Drift (+15%)</div>
-                        <div class="text-[11px] text-slate-400">انحراف معايرة الحساس</div>
-                    </button>
-                </div>
-
-                <div id="fault-diagnosis-box" class="hidden bg-red-950/40 border border-red-500/50 rounded-lg p-2.5 text-xs flex flex-col gap-2">
-                    <div class="flex items-center justify-between">
-                        <span class="font-bold text-red-300"><i class="fa-solid fa-bug ml-1"></i> عطل نشط في النظام!</span>
-                        <button onclick="clearFault()" class="bg-emerald-600 hover:bg-emerald-500 text-white px-2.5 py-1 rounded text-[11px] font-bold">
-                            إصلاح العطل (Repair)
-                        </button>
-                    </div>
-                    <p id="fault-hint-text" class="text-slate-300 text-[11px] leading-relaxed"></p>
-                </div>
-            </div>
-
-        </aside>
-
-        <!-- CENTER COLUMN: Live P&ID Interactive Diagram & Trend Chart (6 Cols on LG) -->
-        <section class="lg:col-span-6 flex flex-col gap-3 order-1 lg:order-2">
-            
-            <!-- P&ID Interactive Canvas Wrapper -->
-            <div class="bg-scada-panel border border-scada-border rounded-xl overflow-hidden flex flex-col shadow-lg">
-                <!-- P&ID Toolbar -->
-                <div class="bg-scada-card px-3.5 py-2 border-b border-scada-border flex flex-wrap items-center justify-between gap-2">
-                    <div class="flex items-center gap-2">
-                        <span class="w-2 h-2 rounded-full bg-cyan-400 animate-ping"></span>
-                        <h2 id="pid-title" class="font-bold text-xs sm:text-sm text-white">مخطط العمليات والأجهزة الدقيقة P&ID - وحدة ضغط الغاز (Unit-100)</h2>
-                    </div>
-                    <div class="flex items-center gap-2 text-[11px] text-slate-300">
-                        <span class="bg-scada-bg px-2 py-0.5 rounded border border-scada-border"><i class="fa-solid fa-hand-pointer text-cyan-400 ml-1"></i> اضغط على أي جهاز لفحصه بجهاز المعايرة</span>
-                    </div>
-                </div>
-
-                <!-- Interactive SVG P&ID Diagram -->
-                <div class="relative w-full aspect-[16/10] min-h-[320px] bg-[#070b12] pid-grid overflow-hidden" id="pid-container">
-                    <!-- SVG injected via JS based on active scenario -->
-                </div>
-
-                <!-- Field Manual Valves & Utilities Quick Bar -->
-                <div class="bg-scada-card px-3.5 py-2.5 border-t border-scada-border grid grid-cols-2 sm:grid-cols-4 gap-2">
-                    <!-- 24V DC Loop Power -->
-                    <button onclick="toggleUtility('power24v')" id="btn-util-power" class="flex items-center justify-between px-2.5 py-1.5 rounded-lg border text-xs transition bg-red-950/30 border-red-500/40 text-red-300">
-                        <span class="flex items-center gap-1.5"><i class="fa-solid fa-bolt"></i> 24V DC Loop</span>
-                        <span id="status-power24v" class="font-mono font-bold">OFF</span>
-                    </button>
-
-                    <!-- Instrument Air Supply -->
-                    <button onclick="toggleUtility('airSupply')" id="btn-util-air" class="flex items-center justify-between px-2.5 py-1.5 rounded-lg border text-xs transition bg-red-950/30 border-red-500/40 text-red-300">
-                        <span class="flex items-center gap-1.5"><i class="fa-solid fa-wind"></i> Air 20 PSI</span>
-                        <span id="status-airSupply" class="font-mono font-bold">CLOSED</span>
-                    </button>
-
-                    <!-- Block Isolation Valve HV-101 -->
-                    <button onclick="toggleUtility('isoValveIn')" id="btn-util-isoin" class="flex items-center justify-between px-2.5 py-1.5 rounded-lg border text-xs transition bg-red-950/30 border-red-500/40 text-red-300">
-                        <span class="flex items-center gap-1.5"><i class="fa-solid fa-faucet"></i> صمام عزل الدخول</span>
-                        <span id="status-isoValveIn" class="font-mono font-bold">SHUT</span>
-                    </button>
-
-                    <!-- Transmitter Manifold Valve -->
-                    <button onclick="toggleUtility('manifoldValve')" id="btn-util-manifold" class="flex items-center justify-between px-2.5 py-1.5 rounded-lg border text-xs transition bg-red-950/30 border-red-500/40 text-red-300">
-                        <span class="flex items-center gap-1.5"><i class="fa-solid fa-code-branch"></i> صمام المرسل</span>
-                        <span id="status-manifoldValve" class="font-mono font-bold">ISOLATED</span>
-                    </button>
-                </div>
-            </div>
-
-            <!-- Real-Time SCADA Trend Graph -->
-            <div class="bg-scada-panel border border-scada-border rounded-xl p-3.5 flex flex-col gap-2 shadow-md">
-                <div class="flex flex-wrap items-center justify-between gap-2">
-                    <div class="flex items-center gap-2">
-                        <i class="fa-solid fa-chart-line text-cyan-400"></i>
-                        <h3 class="font-bold text-xs sm:text-sm text-white">مراقبة الاستجابة الحية (Real-Time Process Trend)</h3>
-                    </div>
-                    <div class="flex items-center gap-3 text-xs font-mono">
-                        <span class="flex items-center gap-1 text-cyan-400"><span class="w-3 h-1 bg-cyan-400 inline-block"></span> PV (القراءة)</span>
-                        <span class="flex items-center gap-1 text-amber-400"><span class="w-3 h-1 bg-amber-400 inline-block"></span> SP (المطلوب)</span>
-                        <span class="flex items-center gap-1 text-emerald-400"><span class="w-3 h-1 bg-emerald-400 inline-block"></span> OP% (الصمام)</span>
-                    </div>
-                </div>
-                <div class="w-full h-[170px] bg-[#070b12] rounded-lg border border-scada-border relative">
-                    <canvas id="trendCanvas" class="w-full h-full block"></canvas>
-                </div>
-            </div>
-
-        </section>
-
-        <!-- RIGHT COLUMN: DCS PID Controller & Fluke 754 Field Calibrator (3 Cols on LG) -->
-        <aside class="lg:col-span-3 flex flex-col gap-3 order-3">
-            
-            <!-- DCS / PLC PID Controller Faceplate -->
-            <div class="bg-scada-panel border border-scada-border rounded-xl p-3.5 flex flex-col gap-3 shadow-md">
-                <div class="flex items-center justify-between border-b border-scada-border pb-2">
-                    <div class="flex items-center gap-2">
-                        <i class="fa-solid fa-sliders text-cyan-400"></i>
-                        <h2 id="controller-tag" class="font-bold text-sm text-white font-mono">PIC-101 CONTROLLER</h2>
-                    </div>
-                    <span id="plc-run-badge" class="text-[11px] font-mono bg-emerald-500/20 text-emerald-400 px-2 py-0.5 rounded">PLC RUN</span>
-                </div>
-
-                <!-- Main Machine / Pump Start-Stop -->
-                <div class="grid grid-cols-2 gap-2">
-                    <button onclick="setMachineState(true)" id="btn-start-machine" class="py-2 px-3 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/40 border border-emerald-500/50 text-emerald-300 font-bold text-xs flex items-center justify-center gap-1.5 transition">
-                        <i class="fa-solid fa-play"></i>
-                        <span id="label-start-btn">تشغيل المضخة P-101</span>
-                    </button>
-                    <button onclick="setMachineState(false)" id="btn-stop-machine" class="py-2 px-3 rounded-lg bg-red-600/30 border border-red-500 text-white font-bold text-xs flex items-center justify-center gap-1.5 transition">
-                        <i class="fa-solid fa-stop"></i>
-                        <span>إيقاف (STOP)</span>
-                    </button>
-                </div>
-
-                <!-- PV / SP / OP Digital Readouts -->
-                <div class="grid grid-cols-3 gap-2 bg-scada-bg p-2.5 rounded-lg border border-scada-border font-mono text-center">
-                    <div>
-                        <div class="text-[10px] text-slate-400">PV (المقاس)</div>
-                        <div id="disp-pv" class="text-base font-bold text-cyan-400">0.00</div>
-                        <div id="disp-pv-unit" class="text-[10px] text-slate-500">Bar</div>
-                    </div>
-                    <div class="border-x border-scada-border">
-                        <div class="text-[10px] text-slate-400">SP (المطلوب)</div>
-                        <div id="disp-sp" class="text-base font-bold text-amber-400">5.00</div>
-                        <div id="disp-sp-unit" class="text-[10px] text-slate-500">Bar</div>
-                    </div>
-                    <div>
-                        <div class="text-[10px] text-slate-400">OP (الصمام)</div>
-                        <div id="disp-op" class="text-base font-bold text-emerald-400">0.0%</div>
-                        <div id="disp-ma" class="text-[10px] text-slate-400">4.00 mA</div>
-                    </div>
-                </div>
-
-                <!-- Mode Selector: MANUAL vs AUTO -->
-                <div class="flex items-center justify-between bg-scada-card p-2 rounded-lg border border-scada-border">
-                    <span class="text-xs font-semibold text-slate-300">وضع المتحكم (Mode):</span>
-                    <div class="flex rounded-lg overflow-hidden border border-scada-border">
-                        <button onclick="setControllerMode('MANUAL')" id="btn-mode-man" class="px-3 py-1 text-xs font-mono font-bold bg-amber-500 text-slate-950 transition">MAN</button>
-                        <button onclick="setControllerMode('AUTO')" id="btn-mode-auto" class="px-3 py-1 text-xs font-mono font-bold bg-scada-bg text-slate-400 hover:text-white transition">AUTO</button>
-                    </div>
-                </div>
-
-                <!-- Setpoint (SP) & Manual Output (OP) Sliders -->
-                <div class="flex flex-col gap-2.5">
-                    <div>
-                        <div class="flex justify-between text-xs mb-1">
-                            <span class="text-amber-400 font-semibold">نقطة الضبط (Setpoint SP):</span>
-                            <span id="slider-sp-val" class="font-mono text-amber-300">5.0 Bar</span>
-                        </div>
-                        <input type="range" id="slider-sp" min="0" max="10" step="0.1" value="5.0" oninput="updateSP(this.value)" class="w-full accent-amber-400 cursor-pointer">
-                    </div>
-
-                    <div id="manual-op-control">
-                        <div class="flex justify-between text-xs mb-1">
-                            <span class="text-emerald-400 font-semibold">فتح الصمام يدوياً (Manual OP%):</span>
-                            <span id="slider-op-val" class="font-mono text-emerald-300">0%</span>
-                        </div>
-                        <input type="range" id="slider-op" min="0" max="100" step="1" value="0" oninput="updateManualOP(this.value)" class="w-full accent-emerald-400 cursor-pointer">
-                    </div>
-                </div>
-
-                <!-- PID Tuning Parameters -->
-                <details class="bg-scada-card rounded-lg border border-scada-border p-2 text-xs">
-                    <summary class="cursor-pointer font-semibold text-slate-300 flex items-center justify-between">
-                        <span><i class="fa-solid fa-wave-square text-cyan-400 ml-1"></i> ضبط معاملات PID Tuning</span>
-                        <span class="font-mono text-[10px] text-slate-400">Kp / Ki / Kd</span>
-                    </summary>
-                    <div class="mt-2.5 flex flex-col gap-2 pt-2 border-t border-scada-border font-mono">
-                        <div class="flex items-center justify-between gap-2">
-                            <span class="text-slate-400 w-16">Kp (Gain):</span>
-                            <input type="range" id="pid-kp" min="0.1" max="5.0" step="0.1" value="1.4" oninput="updatePIDParams()" class="flex-1 accent-cyan-400">
-                            <span id="val-kp" class="w-8 text-left text-cyan-300">1.4</span>
-                        </div>
-                        <div class="flex items-center justify-between gap-2">
-                            <span class="text-slate-400 w-16">Ki (Int):</span>
-                            <input type="range" id="pid-ki" min="0.0" max="2.0" step="0.05" value="0.35" oninput="updatePIDParams()" class="flex-1 accent-cyan-400">
-                            <span id="val-ki" class="w-8 text-left text-cyan-300">0.35</span>
-                        </div>
-                        <div class="flex items-center justify-between gap-2">
-                            <span class="text-slate-400 w-16">Kd (Der):</span>
-                            <input type="range" id="pid-kd" min="0.0" max="1.0" step="0.05" value="0.10" oninput="updatePIDParams()" class="flex-1 accent-cyan-400">
-                            <span id="val-kd" class="w-8 text-left text-cyan-300">0.10</span>
-                        </div>
-                    </div>
-                </details>
-            </div>
-
-            <!-- Fluke 754 HART Process Calibrator Simulator -->
-            <div class="bg-[#1e242b] border-2 border-amber-500/60 rounded-xl p-3.5 flex flex-col gap-2.5 shadow-xl">
-                <div class="flex items-center justify-between">
-                    <div class="flex items-center gap-2">
-                        <span class="bg-amber-500 text-black font-black text-[10px] px-1.5 py-0.5 rounded font-mono">FLUKE 754</span>
-                        <h3 class="font-bold text-xs text-amber-400">جهاز المعايرة والفحص الميداني</h3>
-                    </div>
-                    <span class="text-[10px] font-mono text-slate-400">HART / 4-20mA</span>
-                </div>
-
-                <!-- LCD Display -->
-                <div class="fluke-lcd rounded-lg p-2.5 border-2 border-slate-700 flex flex-col gap-1">
-                    <div class="flex justify-between items-center text-[10px] font-bold border-b border-black/20 pb-1">
-                        <span id="fluke-tag">DEVICE: PT-101 (Transmitter)</span>
-                        <span id="fluke-mode-label" class="bg-black/15 px-1.5 rounded">MEASURE mA</span>
-                    </div>
-                    <div class="flex items-baseline justify-between my-1">
-                        <div id="fluke-primary-val" class="text-2xl font-black tracking-tight">4.000 <span class="text-sm">mA</span></div>
-                        <div id="fluke-percent-val" class="text-sm font-bold">0.0%</div>
-                    </div>
-                    <div class="flex justify-between text-[11px] font-semibold border-t border-black/20 pt-1">
-                        <span id="fluke-eng-val">PV: 0.00 Bar</span>
-                        <span id="fluke-loop-v">LOOP: 24.0 V</span>
-                    </div>
-                </div>
-
-                <!-- Calibrator Mode & 5-Point Test Buttons -->
-                <div class="flex items-center justify-between gap-1.5">
-                    <button onclick="setFlukeMode('MEASURE')" id="btn-fluke-meas" class="flex-1 py-1.5 rounded bg-amber-500 text-black font-bold text-xs font-mono transition">
-                        MEASURE (قراءة)
-                    </button>
-                    <button onclick="setFlukeMode('SOURCE')" id="btn-fluke-src" class="flex-1 py-1.5 rounded bg-slate-800 text-slate-300 hover:text-white font-bold text-xs font-mono border border-slate-600 transition">
-                        SOURCE (حقن إشارة)
-                    </button>
-                </div>
-
-                <!-- 5-Point Calibration Check (0%, 25%, 50%, 75%, 100%) -->
-                <div id="fluke-source-controls" class="hidden flex-col gap-1.5 bg-black/30 p-2 rounded-lg border border-slate-700">
-                    <div class="text-[11px] text-amber-300 font-semibold flex justify-between">
-                        <span>اختبار المعايرة الخماسي (5-Point Loop Test):</span>
-                        <span id="fluke-src-ma" class="font-mono">4.00 mA</span>
-                    </div>
-                    <div class="grid grid-cols-5 gap-1 font-mono text-[11px]">
-                        <button onclick="setFlukeSourcePercent(0)" class="py-1 bg-slate-800 hover:bg-amber-500 hover:text-black rounded text-center font-bold transition">0%<br><span class="text-[9px]">4mA</span></button>
-                        <button onclick="setFlukeSourcePercent(25)" class="py-1 bg-slate-800 hover:bg-amber-500 hover:text-black rounded text-center font-bold transition">25%<br><span class="text-[9px]">8mA</span></button>
-                        <button onclick="setFlukeSourcePercent(50)" class="py-1 bg-slate-800 hover:bg-amber-500 hover:text-black rounded text-center font-bold transition">50%<br><span class="text-[9px]">12mA</span></button>
-                        <button onclick="setFlukeSourcePercent(75)" class="py-1 bg-slate-800 hover:bg-amber-500 hover:text-black rounded text-center font-bold transition">75%<br><span class="text-[9px]">16mA</span></button>
-                        <button onclick="setFlukeSourcePercent(100)" class="py-1 bg-slate-800 hover:bg-amber-500 hover:text-black rounded text-center font-bold transition">100%<br><span class="text-[9px]">20mA</span></button>
-                    </div>
-                </div>
-
-                <div class="text-[11px] text-slate-400 leading-tight">
-                    <i class="fa-solid fa-circle-info text-amber-400 ml-1"></i>
-                    في وضع <span class="font-mono text-amber-300">SOURCE</span> يمكنك محاكاة إشارة المرسل أو تحريك الصمام مباشرة للتحقق من مطابقة غرفة التحكم.
-                </div>
-            </div>
-
-        </aside>
-
-    </main>
-
-    <!-- Engineering Reference & Formulas Modal -->
-    <div id="theory-modal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
-        <div class="bg-scada-panel border border-cyan-500/40 rounded-2xl max-w-3xl w-full max-h-[88vh] flex flex-col shadow-2xl overflow-hidden">
-            <div class="bg-scada-card px-5 py-3.5 border-b border-scada-border flex items-center justify-between">
-                <div class="flex items-center gap-2.5">
-                    <i class="fa-solid fa-graduation-cap text-cyan-400 text-xl"></i>
-                    <h3 class="font-bold text-base sm:text-lg text-white">المرجع الهندسي لتشغيل ومعايرة الآلات والأجهزة الدقيقة</h3>
-                </div>
-                <button onclick="closeTheoryModal()" class="text-slate-400 hover:text-white p-1.5 rounded-lg bg-slate-800">
-                    <i class="fa-solid fa-xmark text-lg"></i>
-                </button>
-            </div>
-            <div class="p-5 overflow-y-auto flex flex-col gap-4 text-sm text-slate-300 leading-relaxed">
-                
-                <div class="bg-scada-bg p-4 rounded-xl border border-scada-border">
-                    <h4 class="font-bold text-cyan-400 mb-2 flex items-center gap-2">
-                        <span>1. معادلة التحويل الخطي القياسية (4-20 mA Linear Scaling)</span>
-                    </h4>
-                    <p class="text-xs text-slate-400 mb-2">لماذا نستخدم 4mA كصفر بدلاً من 0mA؟ لكي نميز بين القراءة الصفرية الحقيقية (Live Zero = 4mA) وبين انقطاع السلك أو تعطل الجهاز (Dead Zero = 0mA).</p>
-                    <div class="bg-black/50 p-3 rounded-lg font-mono text-xs text-amber-300 text-left" dir="ltr">
-                        I (mA) = 4 + 16 × [ (PV - LRV) / (URV - LRV) ]<br>
-                        PV = LRV + [ ((I - 4) / 16) × (URV - LRV) ]
-                    </div>
-                    <p class="text-xs text-slate-400 mt-2">حيث <b>LRV</b> هو الحد الأدنى للمدى (Lower Range Value) و <b>URV</b> هو الحد الأعلى للمدى (Upper Range Value).</p>
-                </div>
-
-                <div class="bg-scada-bg p-4 rounded-xl border border-scada-border">
-                    <h4 class="font-bold text-emerald-400 mb-2">2. المنهجية الذهبية لتشغيل أي آلة أو منظومة صناعية</h4>
-                    <ul class="list-disc list-inside space-y-1.5 text-xs">
-                        <li><b>العزل والطاقة (Utilities & Isolation):</b> لا تشغّل أي مضخة أو سخان قبل التأكد من فتح صمامات السحب/الطرد، وتوفر هواء الآلات الدقيقة (Instrument Air = 20 PSI / 1.4 Bar) وتغذية 24V DC.</li>
-                        <li><b>فحص الحلقة (Loop Check):</b> استخدام جهاز مثل Fluke 754 لحقن تيار 4, 12, 20 mA والتأكد من أن شاشة غرفة التحكم (DCS) تقرأ 0%, 50%, 100% بدقة.</li>
-                        <li><b>التشغيل اليدوي أولاً (Manual Startup):</b> ابدأ دائماً بوضع المتحكم على <span class="font-mono text-amber-400">MANUAL</span> للتحكم المباشر في الصمام وتجنب الصدمات الهيدروليكية (Water Hammer) أو ارتفاع الضغط المفاجئ.</li>
-                        <li><b>التحويل للتلقائي (Bumpless Transfer to AUTO):</b> بعد استقرار العملية بالقرب من نقطة الضبط (SP)، حوّل المتحكم إلى <span class="font-mono text-cyan-400">AUTO</span> ليقوم خوارزم PID بالحفاظ على الاستقرار تلقائياً.</li>
-                    </ul>
-                </div>
-
-                <div class="bg-scada-bg p-4 rounded-xl border border-scada-border">
-                    <h4 class="font-bold text-amber-400 mb-2">3. شرح عناصر التحكم PID</h4>
-                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
-                        <div class="bg-scada-card p-2.5 rounded border border-scada-border">
-                            <div class="font-bold text-cyan-300 font-mono">P - Proportional</div>
-                            <p class="text-slate-400 mt-1">الاستجابة الفورية لحجم الخطأ الحالي بين SP و PV. زيادته تسرّع الاستجابة لكن الإفراط يسبب تذبذباً.</p>
-                        </div>
-                        <div class="bg-scada-card p-2.5 rounded border border-scada-border">
-                            <div class="font-bold text-emerald-300 font-mono">I - Integral</div>
-                            <p class="text-slate-400 mt-1">يزيل الخطأ المستمر (Steady-State Error) عبر تراكم الخطأ مع الزمن لضمان وصول PV إلى SP بدقة 100%.</p>
-                        </div>
-                        <div class="bg-scada-card p-2.5 rounded border border-scada-border">
-                            <div class="font-bold text-amber-300 font-mono">D - Derivative</div>
-                            <p class="text-slate-400 mt-1">يتنبأ بمعدل تغير الخطأ المستقبلي ويخمد التجاوز المفاجئ (Overshoot) ويعمل كمكابح للنظام.</p>
-                        </div>
-                    </div>
-                </div>
-
-            </div>
-            <div class="bg-scada-card px-5 py-3 border-t border-scada-border flex justify-end">
-                <button onclick="closeTheoryModal()" class="bg-cyan-600 hover:bg-cyan-500 text-white font-bold px-5 py-2 rounded-lg text-xs">فهمت، العودة للمحاكي</button>
-            </div>
+        <div class="pipe">⟵</div>
+        <div class="device" id="dev-pt101" onclick="inspect('PT-101')">
+          <div class="tag">PT-101</div>
+          <div class="val" id="val-ma">4.0 mA</div>
+          <div class="sub">مرسل الضغط</div>
         </div>
+      </div>
+
+      <div style="margin-top:14px;">
+        <label style="font-size:13px;color:var(--muted);">نقطة الضبط المطلوبة (Setpoint SP): <strong style="color:var(--amber);" id="spText">5.0 Bar</strong></label>
+        <input type="range" min="0" max="10" step="0.5" value="5" id="spSlider" oninput="updateSP(this.value)" />
+      </div>
     </div>
 
-    <!-- Custom Toast Notification Box (No alert() used) -->
-    <div id="toast-container" class="fixed bottom-4 left-4 z-50 flex flex-col gap-2 max-w-sm pointer-events-none"></div>
-
-    <script>
-        /**
-         * ============================================================================
-         * INDUSTRIAL AUTOMATION & PRECISION INSTRUMENTATION SIMULATOR ENGINE
-         * Physics-based Real-Time Process Simulation + 4-20mA Loop + PID + HART
-         * ============================================================================
-         */
-
-        // Global Simulation State
-        const state = {
-            scenario: 1, // 1: Pressure & Flow, 2: Reactor Temp & Level, 3: SIS / ESD Safety
-            running: false, // Pump / Heater active state
-            esdTripped: false, // Emergency Shutdown state
-            
-            // Field Utilities & Isolation Valves
-            utilities: {
-                power24v: false,
-                airSupply: false,
-                isoValveIn: false,
-                manifoldValve: false
-            },
-
-            // Controller State (PLC / DCS)
-            controller: {
-                mode: 'MANUAL', // 'MANUAL' or 'AUTO'
-                sp: 5.0,        // Setpoint (Bar or °C)
-                op: 0.0,        // Controller Output % (0 - 100%)
-                manualOp: 0.0,
-                kp: 1.4,
-                ki: 0.35,
-                kd: 0.10,
-                integralError: 0,
-                prevError: 0
-            },
-
-            // Physical Process Variables
-            process: {
-                pvTrue: 0.0,        // Actual physical pressure (Bar) or Temp (°C)
-                pvMeasured: 0.0,    // Transmitter reading after calibration/faults
-                transmitterMa: 4.0, // 4-20mA signal on loop
-                valvePosition: 0.0, // Actual physical stem position (0-100%)
-                flowRate: 0.0,      // m3/h
-                secondaryPv: 35.0,  // Level % in Scenario 2 or Secondary Pressure in Scen 3
-                lrv: 0.0,
-                urv: 10.0,
-                unit: 'Bar'
-            },
-
-            // Fluke 754 Calibrator State
-            fluke: {
-                selectedDevice: 'PT-101', // 'PT-101', 'PCV-101', 'P-101'
-                mode: 'MEASURE', // 'MEASURE' or 'SOURCE'
-                sourcePercent: 0
-            },
-
-            // Fault Injection State
-            fault: null, // null, 'WIRE_BREAK', 'AIR_LOSS', 'STUCK_VALVE', 'SENSOR_DRIFT'
-            stuckValvePos: 0,
-
-            // Guided SOP Tracking
-            sopCompleted: [false, false, false, false, false],
-            flukeTestedInSop: false,
-
-            // Trend Graph History
-            history: {
-                pv: [],
-                sp: [],
-                op: [],
-                maxPoints: 120
-            }
-        };
-
-        // Scenario Configurations
-        const SCENARIOS = {
-            1: {
-                title: "مخطط العمليات والأجهزة الدقيقة P&ID - حلقة التحكم في الضغط والتدفق (Unit-100)",
-                controllerTag: "PIC-101 CONTROLLER",
-                startLabel: "تشغيل المضخة P-101",
-                unit: "Bar",
-                lrv: 0.0,
-                urv: 10.0,
-                defaultSp: 5.5,
-                txTag: "PT-101",
-                valveTag: "PCV-101",
-                pumpTag: "P-101"
-            },
-            2: {
-                title: "مخطط العمليات والأجهزة الدقيقة P&ID - مفاعل التحكم بالحرارة والمستوى (Reactor R-201)",
-                controllerTag: "TIC-201 CONTROLLER",
-                startLabel: "تشغيل السخان H-201",
-                unit: "°C",
-                lrv: 20.0,
-                urv: 150.0,
-                defaultSp: 85.0,
-                txTag: "TT-201",
-                valveTag: "TCV-201",
-                pumpTag: "H-201"
-            },
-            3: {
-                title: "مخطط نظام الحماية والسلامة الصناعية (SIS / ESD High-Integrity Pressure Protection)",
-                controllerTag: "SIS-301 LOGIC SOLVER",
-                startLabel: "تشغيل الضاغط C-301",
-                unit: "Bar",
-                lrv: 0.0,
-                urv: 16.0,
-                defaultSp: 9.0,
-                txTag: "PT-301A/B",
-                valveTag: "XV-301 (SDV)",
-                pumpTag: "C-301"
-            }
-        };
-
-        // SOP Steps Definition
-        const SOP_STEPS = [
-            {
-                title: "1. الفحص الميكانيكي والكهربائي (Pre-Startup)",
-                desc: "قم بتفعيل تغذية 24V DC Loop، وافتح مصدر هواء الآلات الدقيقة (Air 20 PSI)، وافتح صمام عزل الدخول وصمام المرسل (Manifold) من الشريط أسفل المخطط.",
-                check: () => state.utilities.power24v && state.utilities.airSupply && state.utilities.isoValveIn && state.utilities.manifoldValve
-            },
-            {
-                title: "2. فحص الحلقة والمعايرة (Loop Check - Fluke 754)",
-                desc: "في جهاز Fluke 754 على اليسار، انتقل إلى وضع SOURCE واضغط على نقاط الاختبار (مثل 50% / 12mA) للتأكد من استجابة الصمام وقراءة غرفة التحكم ثم أعده لوضع MEASURE.",
-                check: () => state.flukeTestedInSop && state.fluke.mode === 'MEASURE'
-            },
-            {
-                title: "3. التشغيل التدريجي اليدوي (Manual Mode Startup)",
-                desc: "تأكد أن المتحكم في وضع MAN، شغّل المضخة/المصدر، ثم ارفع فتح الصمام يدوياً (Manual OP%) إلى 30% على الأقل لبدء بناء الضغط/الحرارة بأمان.",
-                check: () => state.running && state.controller.mode === 'MANUAL' && state.controller.manualOp >= 25
-            },
-            {
-                title: "4. التحويل للتشغيل التلقائي (Auto Mode & PID)",
-                desc: "حوّل وضع المتحكم إلى AUTO وراقب وصول القراءة المقاسة (PV) واستقرارها عند نقطة الضبط المطلوبة (SP) على الرسم البياني.",
-                check: () => state.running && state.controller.mode === 'AUTO' && Math.abs(state.process.pvMeasured - state.controller.sp) < (state.process.urv - state.process.lrv) * 0.08
-            },
-            {
-                title: "5. اختبار الحماية أو الإيقاف الآمن (Safety / Shutdown)",
-                desc: "جرّب توليد عطل من قسم الأعطال لإصلاحه، أو نفّذ إيقافاً آمناً للمضخة وتفريغ الضغط.",
-                check: () => state.fault !== null || (!state.running && state.sopCompleted[3])
-            }
-        ];
-
-        // ============================================================================
-        // INITIALIZATION & RENDERING
-        // ============================================================================
-        window.onload = function() {
-            switchScenario(1);
-            renderSOP();
-            initTrendCanvas();
-            // Start 100ms Physics & Control Loop
-            setInterval(simulationTick, 100);
-        };
-
-        function showToast(title, message, type = 'info') {
-            const container = document.getElementById('toast-container');
-            const colors = {
-                info: 'border-cyan-500 bg-slate-900/95 text-cyan-300',
-                success: 'border-emerald-500 bg-slate-900/95 text-emerald-300',
-                warning: 'border-amber-500 bg-slate-900/95 text-amber-300',
-                danger: 'border-red-500 bg-red-950/95 text-red-200'
-            };
-            const icons = {
-                info: 'fa-circle-info',
-                success: 'fa-circle-check',
-                warning: 'fa-triangle-exclamation',
-                danger: 'fa-octagon-exclamation'
-            };
-            const toast = document.createElement('div');
-            toast.className = `pointer-events-auto border-r-4 ${colors[type]} p-3 rounded-lg shadow-2xl border border-slate-700 transition-all duration-300 transform translate-y-0 opacity-100`;
-            toast.innerHTML = `
-                <div class="flex items-start gap-2.5">
-                    <i class="fa-solid ${icons[type]} mt-0.5 text-sm"></i>
-                    <div>
-                        <div class="font-bold text-xs">${title}</div>
-                        <div class="text-[11px] text-slate-300 mt-0.5">${message}</div>
-                    </div>
-                </div>
-            `;
-            container.appendChild(toast);
-            setTimeout(() => {
-                toast.style.opacity = '0';
-                setTimeout(() => toast.remove(), 300);
-            }, 4000);
-        }
-
-        // ============================================================================
-        // SCENARIO SWITCHING & SVG P&ID GENERATION
-        // ============================================================================
-        function switchScenario(scenId) {
-            state.scenario = scenId;
-            const cfg = SCENARIOS[scenId];
-
-            // Update Tabs UI
-            [1, 2, 3].forEach(id => {
-                const btn = document.getElementById(`tab-scen-${id}`);
-                if (id === scenId) {
-                    btn.className = "px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 bg-cyan-600 text-white shadow";
-                } else {
-                    btn.className = "px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 text-slate-400 hover:text-white hover:bg-scada-card";
-                }
-            });
-
-            // Configure Process Limits & Labels
-            state.process.lrv = cfg.lrv;
-            state.process.urv = cfg.urv;
-            state.process.unit = cfg.unit;
-            state.process.pvTrue = cfg.lrv;
-            state.process.pvMeasured = cfg.lrv;
-            state.controller.sp = cfg.defaultSp;
-            state.controller.integralError = 0;
-            state.fluke.selectedDevice = cfg.txTag;
-
-            document.getElementById('pid-title').innerText = cfg.title;
-            document.getElementById('controller-tag').innerText = cfg.controllerTag;
-            document.getElementById('label-start-btn').innerText = cfg.startLabel;
-            document.getElementById('disp-pv-unit').innerText = cfg.unit;
-            document.getElementById('disp-sp-unit').innerText = cfg.unit;
-
-            const spSlider = document.getElementById('slider-sp');
-            spSlider.min = cfg.lrv;
-            spSlider.max = cfg.urv;
-            spSlider.step = (cfg.urv - cfg.lrv) / 100;
-            spSlider.value = cfg.defaultSp;
-            document.getElementById('slider-sp-val').innerText = `${cfg.defaultSp} ${cfg.unit}`;
-
-            // Clear Trend History
-            state.history.pv = [];
-            state.history.sp = [];
-            state.history.op = [];
-
-            renderPIDDiagram();
-            updateUI();
-        }
-
-        function renderPIDDiagram() {
-            const container = document.getElementById('pid-container');
-            const cfg = SCENARIOS[state.scenario];
-
-            // Dynamic SVG P&ID Diagram tailored to Scenario 1, 2, or 3
-            let vesselSvg = '';
-            if (state.scenario === 1) {
-                // Pressurized Gas/Liquid Buffer Tank V-101
-                vesselSvg = `
-                    <g id="vessel-group">
-                        <rect x="460" y="130" width="130" height="210" rx="45" fill="#1e293b" stroke="#64748b" stroke-width="3"/>
-                        <clipPath id="tankClip1"><rect x="463" y="133" width="124" height="204" rx="42"/></clipPath>
-                        <rect id="svg-tank-fill" x="463" y="250" width="124" height="90" fill="#0284c7" opacity="0.45" clip-path="url(#tankClip1)"/>
-                        <text x="525" y="185" fill="#f8fafc" font-size="13" font-weight="bold" text-anchor="middle" font-family="JetBrains Mono">V-101</text>
-                        <text x="525" y="203" fill="#94a3b8" font-size="10" text-anchor="middle">BUFFER VESSEL</text>
-                        <text id="svg-vessel-val" x="525" y="245" fill="#38bdf8" font-size="16" font-weight="bold" text-anchor="middle" font-family="JetBrains Mono">0.00 Bar</text>
-                        <!-- Pressure Relief Valve PSV-101 -->
-                        <path d="M525,130 L525,95 L545,95" fill="none" stroke="#ef4444" stroke-width="2.5"/>
-                        <polygon points="518,105 532,105 525,92" fill="#ef4444"/>
-                        <text x="550" y="98" fill="#fca5a5" font-size="10" font-family="JetBrains Mono">PSV-101 (9.5 Bar)</text>
-                    </g>
-                `;
-            } else if (state.scenario === 2) {
-                // Chemical Reactor R-201 with Heating Jacket
-                vesselSvg = `
-                    <g id="vessel-group">
-                        <!-- Heating Jacket -->
-                        <rect x="452" y="155" width="146" height="190" rx="35" fill="none" stroke="#f97316" stroke-width="3" stroke-dasharray="6 3"/>
-                        <rect x="460" y="130" width="130" height="210" rx="40" fill="#1e293b" stroke="#64748b" stroke-width="3"/>
-                        <clipPath id="tankClip2"><rect x="463" y="133" width="124" height="204" rx="37"/></clipPath>
-                        <rect id="svg-tank-fill" x="463" y="200" width="124" height="140" fill="#ea580c" opacity="0.4" clip-path="url(#tankClip2)"/>
-                        <!-- Agitator Motor -->
-                        <rect x="513" y="95" width="24" height="22" rx="4" fill="#334155" stroke="#94a3b8" stroke-width="2"/>
-                        <line x1="525" y1="117" x2="525" y2="290" stroke="#94a3b8" stroke-width="2.5"/>
-                        <line x1="495" y1="290" x2="555" y2="290" stroke="#94a3b8" stroke-width="3"/>
-                        <text x="525" y="160" fill="#f8fafc" font-size="13" font-weight="bold" text-anchor="middle" font-family="JetBrains Mono">R-201</text>
-                        <text x="525" y="176" fill="#fdba74" font-size="10" text-anchor="middle">THERMAL REACTOR</text>
-                        <text id="svg-vessel-val" x="525" y="235" fill="#fb923c" font-size="16" font-weight="bold" text-anchor="middle" font-family="JetBrains Mono">20.0 °C</text>
-                    </g>
-                `;
-            } else {
-                // High-Pressure Separator & SIS ESD Logic Block
-                vesselSvg = `
-                    <g id="vessel-group">
-                        <rect x="460" y="130" width="130" height="210" rx="30" fill="#1e293b" stroke="#ef4444" stroke-width="3"/>
-                        <clipPath id="tankClip3"><rect x="463" y="133" width="124" height="204" rx="27"/></clipPath>
-                        <rect id="svg-tank-fill" x="463" y="230" width="124" height="110" fill="#dc2626" opacity="0.35" clip-path="url(#tankClip3)"/>
-                        <text x="525" y="175" fill="#f8fafc" font-size="13" font-weight="bold" text-anchor="middle" font-family="JetBrains Mono">HP-SEP-301</text>
-                        <text x="525" y="192" fill="#fca5a5" font-size="10" text-anchor="middle">SIL-3 PROTECTED</text>
-                        <text id="svg-vessel-val" x="525" y="240" fill="#f87171" font-size="16" font-weight="bold" text-anchor="middle" font-family="JetBrains Mono">0.00 Bar</text>
-                        <!-- SIS Logic Solver Box -->
-                        <rect x="330" y="45" width="130" height="50" rx="6" fill="#450a0a" stroke="#ef4444" stroke-width="2"/>
-                        <text x="395" y="66" fill="#fca5a5" font-size="11" font-weight="bold" text-anchor="middle" font-family="JetBrains Mono">SIS ESD LOGIC</text>
-                        <text id="svg-sis-status" x="395" y="83" fill="#4ade80" font-size="10" text-anchor="middle" font-family="JetBrains Mono">ARMED (TRIP > 13.5)</text>
-                    </g>
-                `;
-            }
-
-            container.innerHTML = `
-                <svg viewBox="0 0 800 450" class="w-full h-full select-none">
-                    <defs>
-                        <marker id="arrowCyan" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-                            <path d="M 0 1 L 10 5 L 0 9 z" fill="#00f0ff"/>
-                        </marker>
-                        <marker id="arrowAmber" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-                            <path d="M 0 1 L 10 5 L 0 9 z" fill="#f59e0b"/>
-                        </marker>
-                    </defs>
-
-                    <!-- PLC / DCS Control Room Cabinet (Top Left) -->
-                    <g id="plc-box">
-                        <rect x="35" y="30" width="185" height="90" rx="8" fill="#111827" stroke="#00f0ff" stroke-width="2"/>
-                        <text x="127" y="52" fill="#00f0ff" font-size="12" font-weight="bold" text-anchor="middle" font-family="JetBrains Mono">PLC / DCS ANALOG I/O</text>
-                        <line x1="45" y1="60" x2="210" y2="60" stroke="#1e293b" stroke-width="1.5"/>
-                        <text id="svg-plc-ai" x="50" y="80" fill="#e2e8f0" font-size="11" font-family="JetBrains Mono">AI-01: 4.00 mA</text>
-                        <text id="svg-plc-ao" x="50" y="102" fill="#34d399" font-size="11" font-family="JetBrains Mono">AO-01: 4.00 mA (0%)</text>
-                    </g>
-
-                    <!-- 4-20mA Signal Dashed Lines -->
-                    <!-- Transmitter to PLC AI -->
-                    <path d="M 655 155 L 655 75 L 220 75" fill="none" stroke="#00f0ff" stroke-width="2" stroke-dasharray="5 5" marker-end="url(#arrowCyan)"/>
-                    <text x="440" y="68" fill="#00f0ff" font-size="10" font-family="JetBrains Mono" text-anchor="middle">4-20mA HART INPUT SIGNAL</text>
-
-                    <!-- PLC AO to Control Valve I/P -->
-                    <path d="M 127 120 L 127 185 L 330 185 L 330 225" fill="none" stroke="#f59e0b" stroke-width="2" stroke-dasharray="5 5" marker-end="url(#arrowAmber)"/>
-                    <text x="235" y="177" fill="#f59e0b" font-size="10" font-family="JetBrains Mono" text-anchor="middle">4-20mA CONTROL OUTPUT</text>
-
-                    <!-- MAIN PROCESS PIPING -->
-                    <!-- Suction Pipe to Pump -->
-                    <line x1="20" y1="295" x2="90" y2="295" stroke="#334155" stroke-width="12" stroke-linecap="round"/>
-                    <line id="pipe-flow-1" x1="20" y1="295" x2="90" y2="295" stroke="#0284c7" stroke-width="5" class="opacity-0"/>
-
-                    <!-- Pump Discharge to Isolation Valve -->
-                    <line x1="145" y1="295" x2="210" y2="295" stroke="#334155" stroke-width="12"/>
-                    <line id="pipe-flow-2" x1="145" y1="295" x2="210" y2="295" stroke="#00f0ff" stroke-width="5" class="opacity-0"/>
-
-                    <!-- Isolation Valve to Control Valve -->
-                    <line x1="250" y1="295" x2="305" y2="295" stroke="#334155" stroke-width="12"/>
-                    <line id="pipe-flow-3" x1="250" y1="295" x2="305" y2="295" stroke="#00f0ff" stroke-width="5" class="opacity-0"/>
-
-                    <!-- Control Valve to Vessel -->
-                    <line x1="355" y1="295" x2="460" y2="295" stroke="#334155" stroke-width="12"/>
-                    <line id="pipe-flow-4" x1="355" y1="295" x2="460" y2="295" stroke="#00f0ff" stroke-width="5" class="opacity-0"/>
-
-                    <!-- Vessel Outlet Pipe -->
-                    <line x1="590" y1="295" x2="775" y2="295" stroke="#334155" stroke-width="12" stroke-linecap="round"/>
-                    <line id="pipe-flow-5" x1="590" y1="295" x2="775" y2="295" stroke="#38bdf8" stroke-width="5" class="opacity-0"/>
-
-                    <!-- PUMP / SOURCE P-101 -->
-                    <g onclick="selectDeviceForFluke('${cfg.pumpTag}')" class="interactive-device" id="dev-${cfg.pumpTag}">
-                        <circle cx="118" cy="295" r="28" fill="#1e293b" stroke="#64748b" stroke-width="3" id="svg-pump-circle"/>
-                        <polygon points="108,280 136,295 108,310" fill="#64748b" id="svg-pump-tri"/>
-                        <text x="118" y="342" fill="#f8fafc" font-size="12" font-weight="bold" text-anchor="middle" font-family="JetBrains Mono">${cfg.pumpTag}</text>
-                        <text id="svg-pump-status" x="118" y="356" fill="#ef4444" font-size="10" font-weight="bold" text-anchor="middle" font-family="JetBrains Mono">STOPPED</text>
-                    </g>
-
-                    <!-- MANUAL BLOCK ISOLATION VALVE HV-101 -->
-                    <g onclick="toggleUtility('isoValveIn')" class="interactive-device">
-                        <polygon points="210,282 230,295 210,308" fill="#ef4444" id="svg-iso-left"/>
-                        <polygon points="250,282 230,295 250,308" fill="#ef4444" id="svg-iso-right"/>
-                        <line x1="230" y1="295" x2="230" y2="268" stroke="#94a3b8" stroke-width="2.5"/>
-                        <line x1="218" y1="268" x2="242" y2="268" stroke="#94a3b8" stroke-width="3"/>
-                        <text x="230" y="328" fill="#cbd5e1" font-size="10" font-weight="bold" text-anchor="middle" font-family="JetBrains Mono">HV-101</text>
-                        <text id="svg-iso-text" x="230" y="340" fill="#ef4444" font-size="9" text-anchor="middle" font-family="JetBrains Mono">SHUT</text>
-                    </g>
-
-                    <!-- PNEUMATIC CONTROL VALVE PCV-101 with I/P Positioner -->
-                    <g onclick="selectDeviceForFluke('${cfg.valveTag}')" class="interactive-device" id="dev-${cfg.valveTag}">
-                        <!-- Valve Body (Bowtie) -->
-                        <polygon points="305,280 330,295 305,310" fill="#f59e0b" id="svg-cv-left"/>
-                        <polygon points="355,280 330,295 355,310" fill="#f59e0b" id="svg-cv-right"/>
-                        <!-- Valve Stem -->
-                        <line x1="330" y1="295" x2="330" y2="245" stroke="#e2e8f0" stroke-width="3"/>
-                        <!-- Pneumatic Diaphragm Actuator -->
-                        <path d="M 308 245 C 308 222, 352 222, 352 245 Z" fill="#334155" stroke="#f59e0b" stroke-width="2.5"/>
-                        <!-- I/P Transducer Box -->
-                        <rect x="348" y="252" width="32" height="20" rx="3" fill="#0f172a" stroke="#f59e0b" stroke-width="1.5"/>
-                        <text x="364" y="265" fill="#fbbf24" font-size="9" font-weight="bold" text-anchor="middle" font-family="JetBrains Mono">I/P</text>
-                        
-                        <text x="330" y="330" fill="#f8fafc" font-size="12" font-weight="bold" text-anchor="middle" font-family="JetBrains Mono">${cfg.valveTag}</text>
-                        <text id="svg-cv-pos" x="330" y="345" fill="#fbbf24" font-size="11" font-weight="bold" text-anchor="middle" font-family="JetBrains Mono">POS: 0%</text>
-                    </g>
-
-                    <!-- MAIN PROCESS VESSEL -->
-                    ${vesselSvg}
-
-                    <!-- TRANSMITTER PT-101 / TT-201 + MANIFOLD -->
-                    <g onclick="selectDeviceForFluke('${cfg.txTag}')" class="interactive-device" id="dev-${cfg.txTag}">
-                        <!-- Impulse Line from Vessel -->
-                        <polyline points="590,195 655,195 655,180" fill="none" stroke="#94a3b8" stroke-width="3"/>
-                        <!-- Manifold Isolation Valve -->
-                        <circle cx="622" cy="195" r="7" fill="#ef4444" stroke="#1e293b" stroke-width="2" id="svg-manifold-dot"/>
-                        <text x="622" y="214" fill="#94a3b8" font-size="9" text-anchor="middle" font-family="JetBrains Mono">MNF</text>
-                        
-                        <!-- Transmitter Instrument Bubble -->
-                        <circle cx="655" cy="155" r="26" fill="#0f172a" stroke="#00f0ff" stroke-width="3" id="svg-tx-circle"/>
-                        <line x1="629" y1="155" x2="681" y2="155" stroke="#00f0ff" stroke-width="1.5"/>
-                        <text x="655" y="149" fill="#00f0ff" font-size="11" font-weight="bold" text-anchor="middle" font-family="JetBrains Mono">${cfg.txTag}</text>
-                        <text id="svg-tx-ma" x="655" y="170" fill="#e2e8f0" font-size="10" font-weight="bold" text-anchor="middle" font-family="JetBrains Mono">4.0mA</text>
-                    </g>
-
-                    <!-- FLOW TRANSMITTER FT-101 (Orifice Plate) -->
-                    <g>
-                        <line x1="660" y1="278" x2="660" y2="312" stroke="#38bdf8" stroke-width="3"/>
-                        <circle cx="660" cy="240" r="20" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/>
-                        <text x="660" y="244" fill="#38bdf8" font-size="10" font-weight="bold" text-anchor="middle" font-family="JetBrains Mono">FT</text>
-                        <line x1="660" y1="260" x2="660" y2="278" stroke="#38bdf8" stroke-width="1.5" stroke-dasharray="3 2"/>
-                        <text id="svg-flow-val" x="660" y="332" fill="#7dd3fc" font-size="10" font-family="JetBrains Mono" text-anchor="middle">0.0 m³/h</text>
-                    </g>
-
-                    <!-- Legend / Status Footer inside SVG -->
-                    <g transform="translate(20, 405)">
-                        <rect x="0" y="0" width="760" height="32" rx="6" fill="#111827" stroke="#1e293b"/>
-                        <text x="745" y="20" fill="#94a3b8" font-size="11" text-anchor="end">
-                            💡 نصيحة هندسية: تأكد من فتح صمام العزل (HV-101) وصمام المرسل (MNF) وتوفير هواء 20 PSI وطاقة 24V DC قبل التشغيل.
-                        </text>
-                    </g>
-                </svg>
-            `;
-            highlightSelectedDevice();
-        }
-
-        // ============================================================================
-        // PHYSICS & CONTROL LOOP ENGINE (RUNS EVERY 100ms)
-        // ============================================================================
-        function simulationTick() {
-            const dt = 0.1; // 100ms time step
-            const cfg = SCENARIOS[state.scenario];
-            const span = state.process.urv - state.process.lrv;
-
-            // 1. Determine Controller Output (OP %)
-            if (state.esdTripped) {
-                state.controller.op = 0;
-                state.running = false;
-            } else if (!state.utilities.power24v) {
-                state.controller.op = 0;
-            } else if (state.controller.mode === 'MANUAL') {
-                state.controller.op = state.controller.manualOp;
-                state.controller.integralError = 0;
-            } else {
-                // PID Algorithm in AUTO Mode
-                const error = state.controller.sp - state.process.pvMeasured;
-                state.controller.integralError += error * dt;
-                // Anti-windup clamping
-                state.controller.integralError = Math.max(-50, Math.min(50, state.controller.integralError));
-                const derivative = (error - state.controller.prevError) / dt;
-                state.controller.prevError = error;
-
-                let rawOp = (state.controller.kp * error) + 
-                            (state.controller.ki * state.controller.integralError) + 
-                            (state.controller.kd * derivative);
-                
-                // Bias around 35% to maintain steady flow against outlet bleed
-                let totalOp = 35 + rawOp * 8;
-                state.controller.op = Math.max(0, Math.min(100, totalOp));
-            }
-
-            // 2. Determine Pneumatic Control Valve Physical Position (0 - 100%)
-            // Check if Fluke 754 is sourcing directly to the valve
-            let targetValvePos = state.controller.op;
-            if (state.fluke.mode === 'SOURCE' && state.fluke.selectedDevice === cfg.valveTag) {
-                targetValvePos = state.fluke.sourcePercent;
-            }
-
-            // Check Air Supply & Faults
-            if (state.esdTripped || !state.utilities.airSupply || state.fault === 'AIR_LOSS') {
-                // Fail-Close (FC) Spring Return Actuator closes immediately on air loss
-                targetValvePos = 0;
-            }
-
-            if (state.fault === 'STUCK_VALVE') {
-                // Valve is mechanically jammed at stuckValvePos
-                state.process.valvePosition = state.stuckValvePos;
-            } else {
-                // First-order actuator lag (realistic pneumatic travel time)
-                const actuatorSpeed = 0.25;
-                state.process.valvePosition += (targetValvePos - state.process.valvePosition) * actuatorSpeed;
-            }
-
-            // 3. Process Physics: Mass/Energy Balance in Vessel
-            const valveFraction = state.process.valvePosition / 100.0;
-            let inflow = 0;
-
-            if (state.running && state.utilities.isoValveIn && !state.esdTripped) {
-                // Pump/Heater supplies energy proportional to valve opening
-                inflow = valveFraction * (span * 0.22);
-                state.process.flowRate = valveFraction * 120.0; // Max 120 m3/h
-            } else {
-                state.process.flowRate = 0;
-            }
-
-            // Natural outlet consumption / heat dissipation proportional to current PV above LRV
-            const currentAboveAmbient = Math.max(0, state.process.pvTrue - state.process.lrv);
-            const outflow = currentAboveAmbient * 0.085;
-
-            // Update true physical variable
-            state.process.pvTrue += (inflow - outflow) * dt * 2.5;
-            state.process.pvTrue = Math.max(state.process.lrv, Math.min(state.process.urv * 1.15, state.process.pvTrue));
-
-            // 4. Safety Instrumented System (SIS) Auto-Trip Check in Scenario 3
-            if (state.scenario === 3 && state.process.pvMeasured > 13.5 && !state.esdTripped) {
-                triggerESD("تجاوز الضغط حد الحماية العالي (HH Trip > 13.5 Bar) - تدخل نظام SIS تلقائياً!");
-            }
-
-            // 5. Transmitter Measurement & 4-20mA Loop Conversion
-            if (!state.utilities.power24v || state.fault === 'WIRE_BREAK') {
-                // Dead Zero (0 mA) -> Loop Fault!
-                state.process.transmitterMa = 0.0;
-                state.process.pvMeasured = state.process.lrv;
-            } else if (state.fluke.mode === 'SOURCE' && state.fluke.selectedDevice === cfg.txTag) {
-                // Engineer is simulating mA using Fluke 754 Calibrator
-                state.process.transmitterMa = 4.0 + (state.fluke.sourcePercent / 100.0) * 16.0;
-                state.process.pvMeasured = state.process.lrv + (state.fluke.sourcePercent / 100.0) * span;
-            } else {
-                // Normal sensing (requires Manifold valve open to sense vessel pressure)
-                let sensedVal = state.utilities.manifoldValve ? state.process.pvTrue : state.process.lrv;
-                
-                // Apply Sensor Drift fault if active
-                if (state.fault === 'SENSOR_DRIFT') {
-                    sensedVal += span * 0.15;
-                }
-
-                // Add tiny realistic industrial sensor noise (+/- 0.05%)
-                const noise = (Math.random() - 0.5) * (span * 0.001);
-                state.process.pvMeasured = Math.max(state.process.lrv, sensedVal + noise);
-
-                // Standard 4-20mA Scaling Formula: I = 4 + 16 * ((PV - LRV) / (URV - LRV))
-                const ratio = (state.process.pvMeasured - state.process.lrv) / span;
-                state.process.transmitterMa = Math.max(3.8, Math.min(20.5, 4.0 + 16.0 * ratio));
-            }
-
-            // 6. Record Trend History
-            state.history.pv.push(state.process.pvMeasured);
-            state.history.sp.push(state.controller.sp);
-            state.history.op.push(state.process.valvePosition);
-            if (state.history.pv.length > state.history.maxPoints) {
-                state.history.pv.shift();
-                state.history.sp.shift();
-                state.history.op.shift();
-            }
-
-            // 7. Check Guided SOP Progress & Refresh UI
-            checkSOPProgress();
-            updateUI();
-            drawTrendGraph();
-        }
-
-        // ============================================================================
-        // USER INTERACTIONS & CONTROLS
-        // ============================================================================
-        function toggleUtility(key) {
-            state.utilities[key] = !state.utilities[key];
-            updateUtilityButtons();
-            
-            const names = {
-                power24v: "تغذية الحلقة الكهربائية 24V DC",
-                airSupply: "هواء تشغيل الآلات الدقيقة 20 PSI",
-                isoValveIn: "صمام عزل خط الدخول (HV-101)",
-                manifoldValve: "صمام عزل المرسل (Manifold)"
-            };
-            showToast(
-                state.utilities[key] ? "تم التفعيل / الفتح" : "تم الإيقاف / العزل",
-                `${names[key]} الآن في حالة ${state.utilities[key] ? 'ON / OPEN' : 'OFF / CLOSED'}`,
-                state.utilities[key] ? 'success' : 'warning'
-            );
-        }
-
-        function updateUtilityButtons() {
-            const configs = [
-                { key: 'power24v', btn: 'btn-util-power', status: 'status-power24v', onText: '24V ON', offText: 'OFF' },
-                { key: 'airSupply', btn: 'btn-util-air', status: 'status-airSupply', onText: '20 PSI', offText: 'CLOSED' },
-                { key: 'isoValveIn', btn: 'btn-util-isoin', status: 'status-isoValveIn', onText: 'OPEN', offText: 'SHUT' },
-                { key: 'manifoldValve', btn: 'btn-util-manifold', status: 'status-manifoldValve', onText: 'OPEN', offText: 'ISOLATED' }
-            ];
-
-            configs.forEach(c => {
-                const isOn = state.utilities[c.key];
-                const btnEl = document.getElementById(c.btn);
-                const stEl = document.getElementById(c.status);
-                stEl.innerText = isOn ? c.onText : c.offText;
-                if (isOn) {
-                    btnEl.className = "flex items-center justify-between px-2.5 py-1.5 rounded-lg border text-xs transition bg-emerald-950/40 border-emerald-500/50 text-emerald-300";
-                } else {
-                    btnEl.className = "flex items-center justify-between px-2.5 py-1.5 rounded-lg border text-xs transition bg-red-950/30 border-red-500/40 text-red-300";
-                }
-            });
-        }
-
-        function setMachineState(run) {
-            if (run) {
-                if (state.esdTripped) {
-                    showToast("نظام الطوارئ ESD نشط!", "يجب إعادة ضبط زر الإيقاف الطارئ أولاً قبل التشغيل.", "danger");
-                    return;
-                }
-                if (!state.utilities.isoValveIn) {
-                    showToast("تحذير ميكانيكي!", "صمام عزل الدخول (HV-101) مغلق! افتحه أولاً لحماية المضخة من التكهف (Cavitation).", "warning");
-                    return;
-                }
-                state.running = true;
-                showToast("بدء التشغيل", "تم تشغيل المعدة الرئيسية بنجاح. راقب المؤشرات.", "success");
-            } else {
-                state.running = false;
-                showToast("إيقاف التشغيل", "تم إيقاف المعدة الرئيسية.", "info");
-            }
-        }
-
-        function setControllerMode(mode) {
-            if (mode === 'AUTO' && !state.utilities.power24v) {
-                showToast("خطأ في الحلقة", "لا يمكن التحويل إلى AUTO بدون تغذية 24V DC للمرسل.", "danger");
-                return;
-            }
-            state.controller.mode = mode;
-            const btnMan = document.getElementById('btn-mode-man');
-            const btnAuto = document.getElementById('btn-mode-auto');
-            const manControl = document.getElementById('manual-op-control');
-
-            if (mode === 'MANUAL') {
-                // Bumpless transfer from Auto to Manual
-                state.controller.manualOp = Math.round(state.controller.op);
-                document.getElementById('slider-op').value = state.controller.manualOp;
-                document.getElementById('slider-op-val').innerText = `${state.controller.manualOp}%`;
-
-                btnMan.className = "px-3 py-1 text-xs font-mono font-bold bg-amber-500 text-slate-950 transition";
-                btnAuto.className = "px-3 py-1 text-xs font-mono font-bold bg-scada-bg text-slate-400 hover:text-white transition";
-                manControl.classList.remove('opacity-40', 'pointer-events-none');
-            } else {
-                btnAuto.className = "px-3 py-1 text-xs font-mono font-bold bg-cyan-500 text-slate-950 transition";
-                btnMan.className = "px-3 py-1 text-xs font-mono font-bold bg-scada-bg text-slate-400 hover:text-white transition";
-                manControl.classList.add('opacity-40', 'pointer-events-none');
-                showToast("الوضع التلقائي (AUTO PID)", "يقوم المتحكم الآن بضبط الصمام تلقائياً للوصول إلى نقطة الضبط SP.", "info");
-            }
-        }
-
-        function updateSP(val) {
-            state.controller.sp = parseFloat(val);
-            document.getElementById('slider-sp-val').innerText = `${state.controller.sp.toFixed(1)} ${state.process.unit}`;
-        }
-
-        function updateManualOP(val) {
-            state.controller.manualOp = parseFloat(val);
-            document.getElementById('slider-op-val').innerText = `${state.controller.manualOp}%`;
-        }
-
-        function updatePIDParams() {
-            state.controller.kp = parseFloat(document.getElementById('pid-kp').value);
-            state.controller.ki = parseFloat(document.getElementById('pid-ki').value);
-            state.controller.kd = parseFloat(document.getElementById('pid-kd').value);
-            document.getElementById('val-kp').innerText = state.controller.kp.toFixed(1);
-            document.getElementById('val-ki').innerText = state.controller.ki.toFixed(2);
-            document.getElementById('val-kd').innerText = state.controller.kd.toFixed(2);
-        }
-
-        // ============================================================================
-        // FLUKE 754 PROCESS CALIBRATOR FUNCTIONS
-        // ============================================================================
-        function selectDeviceForFluke(deviceTag) {
-            state.fluke.selectedDevice = deviceTag;
-            highlightSelectedDevice();
-            showToast("جهاز المعايرة Fluke 754", `تم توصيل أطراف القياس بالجهاز: ${deviceTag}`, "info");
-        }
-
-        function highlightSelectedDevice() {
-            document.querySelectorAll('.interactive-device').forEach(el => el.classList.remove('selected-device'));
-            const target = document.getElementById(`dev-${state.fluke.selectedDevice}`);
-            if (target) target.classList.add('selected-device');
-        }
-
-        function setFlukeMode(mode) {
-            state.fluke.mode = mode;
-            const btnMeas = document.getElementById('btn-fluke-meas');
-            const btnSrc = document.getElementById('btn-fluke-src');
-            const srcBox = document.getElementById('fluke-source-controls');
-
-            if (mode === 'MEASURE') {
-                btnMeas.className = "flex-1 py-1.5 rounded bg-amber-500 text-black font-bold text-xs font-mono transition";
-                btnSrc.className = "flex-1 py-1.5 rounded bg-slate-800 text-slate-300 hover:text-white font-bold text-xs font-mono border border-slate-600 transition";
-                srcBox.classList.add('hidden');
-                srcBox.classList.remove('flex');
-                document.getElementById('fluke-mode-label').innerText = "MEASURE mA";
-            } else {
-                btnSrc.className = "flex-1 py-1.5 rounded bg-amber-500 text-black font-bold text-xs font-mono transition";
-                btnMeas.className = "flex-1 py-1.5 rounded bg-slate-800 text-slate-300 hover:text-white font-bold text-xs font-mono border border-slate-600 transition";
-                srcBox.classList.remove('hidden');
-                srcBox.classList.add('flex');
-                document.getElementById('fluke-mode-label').innerText = "SOURCE mA";
-                state.flukeTestedInSop = true;
-                showToast("وضع حقن الإشارة (Loop Source)", "اختر نسبة (0% - 100%) لمحاكاة تيار 4-20mA واختبار استجابة النظام.", "warning");
-            }
-        }
-
-        function setFlukeSourcePercent(pct) {
-            state.fluke.sourcePercent = pct;
-            state.flukeTestedInSop = true;
-            const ma = 4.0 + (pct / 100) * 16.0;
-            document.getElementById('fluke-src-ma').innerText = `${ma.toFixed(2)} mA`;
-        }
-
-        // ============================================================================
-        // FAULT INJECTION & EMERGENCY SHUTDOWN (ESD)
-        // ============================================================================
-        function injectFault(faultType) {
-            state.fault = faultType;
-            const faultTag = document.getElementById('fault-status-tag');
-            const diagBox = document.getElementById('fault-diagnosis-box');
-            const hintText = document.getElementById('fault-hint-text');
-
-            faultTag.innerText = faultType;
-            faultTag.className = "text-[11px] font-mono bg-red-500/20 text-red-400 px-2 py-0.5 rounded pulse-alarm";
-            diagBox.classList.remove('hidden');
-
-            const descriptions = {
-                'WIRE_BREAK': "انقطع سلك الإشارة! لاحظ هبوط تيار المرسل إلى 0.00 mA (Dead Zero) بدلاً من 4mA. في وضع AUTO سيحاول المتحكم فتح الصمام 100% ظناً منه أن الضغط منخفض!",
-                'AIR_LOSS': "انقطع هواء تشغيل الصمام! لاحظ أن المتحكم يرسل إشارة فتح لكن الصمام الهوائي عاد إلى 0% (Fail-Safe Close) بفعل النابض.",
-                'STUCK_VALVE': "تصلب الصمام ميكانيكياً عند موقعه الحالي ولن يستجيب لتغيرات إشارة 4-20mA القادمة من محول I/P.",
-                'SENSOR_DRIFT': "حدث انحراف في معايرة المرسل (+15%)، مما يجعل غرفة التحكم تقرأ قيمة أعلى من الواقع وتغلق الصمام مبكراً."
-            };
-
-            if (faultType === 'STUCK_VALVE') {
-                state.stuckValvePos = state.process.valvePosition;
-            }
-
-            hintText.innerText = descriptions[faultType];
-            showToast("تم حقن عطل صناعي!", "افحص القراءات في مخطط P&ID وجهاز Fluke 754 لتشخيص المشكلة.", "danger");
-        }
-
-        function clearFault() {
-            state.fault = null;
-            document.getElementById('fault-status-tag').innerText = "NO FAULT";
-            document.getElementById('fault-status-tag').className = "text-[11px] font-mono bg-emerald-500/20 text-emerald-400 px-2 py-0.5 rounded";
-            document.getElementById('fault-diagnosis-box').classList.add('hidden');
-            showToast("تم إصلاح العطل", "عادت الحلقة للعمل وفق المعايير القياسية.", "success");
-        }
-
-        function triggerESD(customReason) {
-            if (state.esdTripped) {
-                // Reset ESD
-                state.esdTripped = false;
-                document.getElementById('btn-esd').innerHTML = `<i class="fa-solid fa-octagon-exclamation"></i><span>ESD إيقاف طارئ</span>`;
-                document.getElementById('btn-esd').classList.remove('pulse-alarm');
-                showToast("إعادة ضبط ESD", "تم تصفير نظام الإيقاف الطارئ. يمكنك إعادة التشغيل الآن.", "info");
-                return;
-            }
-
-            state.esdTripped = true;
-            state.running = false;
-            setControllerMode('MANUAL');
-            state.controller.manualOp = 0;
-            document.getElementById('slider-op').value = 0;
-            document.getElementById('slider-op-val').innerText = "0%";
-
-            const btnEsd = document.getElementById('btn-esd');
-            btnEsd.innerHTML = `<i class="fa-solid fa-rotate-left"></i><span>RESET ESD</span>`;
-            btnEsd.classList.add('pulse-alarm');
-
-            showToast("تفعيل الإيقاف الطارئ (ESD TRIP)", customReason || "تم قطع الطاقة عن المضخة وتفريغ هواء الصمام لإغلاقه فوراً.", "danger");
-        }
-
-        function resetSimulation() {
-            state.running = false;
-            state.esdTripped = false;
-            state.fault = null;
-            state.utilities = { power24v: false, airSupply: false, isoValveIn: false, manifoldValve: false };
-            state.sopCompleted = [false, false, false, false, false];
-            state.flukeTestedInSop = false;
-            setControllerMode('MANUAL');
-            state.controller.manualOp = 0;
-            document.getElementById('slider-op').value = 0;
-            document.getElementById('slider-op-val').innerText = "0%";
-            clearFault();
-            updateUtilityButtons();
-            switchScenario(state.scenario);
-            renderSOP();
-            showToast("إعادة ضبط المصنع", "تمت تهيئة جميع الصمامات والمعدات إلى وضع البداية الآمن.", "info");
-        }
-
-        // ============================================================================
-        // SOP GUIDED TRAINING LOGIC
-        // ============================================================================
-        function checkSOPProgress() {
-            let changed = false;
-            SOP_STEPS.forEach((step, idx) => {
-                if (!state.sopCompleted[idx] && step.check()) {
-                    // Ensure sequential progression for steps 0..3
-                    if (idx === 0 || state.sopCompleted[idx - 1]) {
-                        state.sopCompleted[idx] = true;
-                        changed = true;
-                        showToast(`اكتملت المرحلة ${idx + 1} من SOP!`, step.title, "success");
-                    }
-                }
-            });
-            if (changed) renderSOP();
-        }
-
-        function renderSOP() {
-            const container = document.getElementById('sop-steps-container');
-            const completedCount = state.sopCompleted.filter(Boolean).length;
-            document.getElementById('sop-progress-badge').innerText = `${completedCount} / ${SOP_STEPS.length}`;
-
-            container.innerHTML = SOP_STEPS.map((step, index) => {
-                const isDone = state.sopCompleted[index];
-                const isCurrent = !isDone && (index === 0 || state.sopCompleted[index - 1]);
-                
-                let borderClass = "border-scada-border bg-scada-card/50 opacity-60";
-                let iconHtml = `<span class="w-5 h-5 rounded-full bg-slate-800 text-slate-400 flex items-center justify-center text-[11px] font-mono">${index + 1}</span>`;
-
-                if (isDone) {
-                    borderClass = "border-emerald-500/50 bg-emerald-950/20 opacity-100";
-                    iconHtml = `<span class="w-5 h-5 rounded-full bg-emerald-500 text-slate-950 flex items-center justify-center text-xs"><i class="fa-solid fa-check"></i></span>`;
-                } else if (isCurrent) {
-                    borderClass = "border-amber-400 bg-amber-950/20 opacity-100 shadow";
-                    iconHtml = `<span class="w-5 h-5 rounded-full bg-amber-400 text-slate-950 flex items-center justify-center text-[11px] font-bold font-mono animate-pulse">${index + 1}</span>`;
-                }
-
-                return `
-                    <div class="p-2.5 rounded-lg border ${borderClass} transition-all">
-                        <div class="flex items-center gap-2 mb-1">
-                            ${iconHtml}
-                            <h4 class="font-bold text-xs ${isDone ? 'text-emerald-300' : (isCurrent ? 'text-amber-300' : 'text-slate-300')}">${step.title}</h4>
-                        </div>
-                        <p class="text-[11px] text-slate-400 leading-relaxed pr-7">${step.desc}</p>
-                    </div>
-                `;
-            }).join('');
-        }
-
-        // ============================================================================
-        // UI & SVG LIVE UPDATES
-        // ============================================================================
-        function updateUI() {
-            const cfg = SCENARIOS[state.scenario];
-            const span = state.process.urv - state.process.lrv;
-
-            // Controller Faceplate Readouts
-            document.getElementById('disp-pv').innerText = state.process.pvMeasured.toFixed(2);
-            document.getElementById('disp-sp').innerText = state.controller.sp.toFixed(2);
-            document.getElementById('disp-op').innerText = `${state.process.valvePosition.toFixed(1)}%`;
-            document.getElementById('disp-ma').innerText = `${state.process.transmitterMa.toFixed(2)} mA`;
-
-            // Top Global Alarm Banner
-            const alarmDot = document.getElementById('alarm-dot');
-            const alarmText = document.getElementById('alarm-text');
-            if (state.esdTripped) {
-                alarmDot.className = "w-2.5 h-2.5 rounded-full bg-red-500 pulse-alarm";
-                alarmText.className = "text-red-400 font-bold";
-                alarmText.innerText = "ESD TRIP ACTIVE";
-            } else if (state.fault || state.process.transmitterMa < 3.6) {
-                alarmDot.className = "w-2.5 h-2.5 rounded-full bg-amber-500 pulse-alarm";
-                alarmText.className = "text-amber-400 font-bold";
-                alarmText.innerText = "INSTRUMENT FAULT";
-            } else {
-                alarmDot.className = "w-2.5 h-2.5 rounded-full bg-emerald-500";
-                alarmText.className = "text-emerald-400";
-                alarmText.innerText = "SYSTEM NORMAL";
-            }
-
-            // Update Fluke 754 Calibrator LCD
-            const dev = state.fluke.selectedDevice;
-            document.getElementById('fluke-tag').innerText = `DEVICE: ${dev}`;
-            document.getElementById('fluke-loop-v').innerText = state.utilities.power24v ? "LOOP: 24.0 V" : "LOOP: 0.0 V";
-
-            if (dev === cfg.txTag) {
-                const ma = state.process.transmitterMa;
-                const pct = Math.max(0, Math.min(100, ((ma - 4.0) / 16.0) * 100));
-                document.getElementById('fluke-primary-val').innerHTML = `${ma.toFixed(3)} <span class="text-sm">mA</span>`;
-                document.getElementById('fluke-percent-val').innerText = `${pct.toFixed(1)}%`;
-                document.getElementById('fluke-eng-val').innerText = `PV: ${state.process.pvMeasured.toFixed(2)} ${cfg.unit}`;
-            } else if (dev === cfg.valveTag) {
-                const valveMa = state.utilities.power24v ? (4.0 + (state.controller.op / 100) * 16.0) : 0.0;
-                const displayMa = (state.fluke.mode === 'SOURCE') ? (4.0 + (state.fluke.sourcePercent / 100) * 16.0) : valveMa;
-                document.getElementById('fluke-primary-val').innerHTML = `${displayMa.toFixed(3)} <span class="text-sm">mA</span>`;
-                document.getElementById('fluke-percent-val').innerText = `POS: ${state.process.valvePosition.toFixed(1)}%`;
-                document.getElementById('fluke-eng-val').innerText = `AIR: ${state.utilities.airSupply && state.fault !== 'AIR_LOSS' ? '20 PSI' : '0 PSI'}`;
-            } else {
-                // Pump / Heater
-                const amps = state.running ? (12.4 + (state.process.valvePosition / 100) * 6.2) : 0.0;
-                document.getElementById('fluke-primary-val').innerHTML = `${amps.toFixed(2)} <span class="text-sm">A</span>`;
-                document.getElementById('fluke-percent-val').innerText = state.running ? "RUN" : "STOP";
-                document.getElementById('fluke-eng-val').innerText = `3-PH 380V AC`;
-            }
-
-            // Update SVG P&ID Elements
-            const svgPlcAi = document.getElementById('svg-plc-ai');
-            if (svgPlcAi) {
-                const aoMa = state.utilities.power24v ? (4.0 + (state.controller.op / 100) * 16.0) : 0.0;
-                svgPlcAi.textContent = `AI-01: ${state.process.transmitterMa.toFixed(2)} mA`;
-                svgPlcAi.setAttribute('fill', state.process.transmitterMa < 3.6 ? '#ef4444' : '#e2e8f0');
-                document.getElementById('svg-plc-ao').textContent = `AO-01: ${aoMa.toFixed(2)} mA (${state.controller.op.toFixed(0)}%)`;
-
-                // Pump Visuals
-                const pumpCircle = document.getElementById('svg-pump-circle');
-                const pumpTri = document.getElementById('svg-pump-tri');
-                const pumpStatus = document.getElementById('svg-pump-status');
-                if (state.running) {
-                    pumpCircle.setAttribute('stroke', '#10b981');
-                    pumpTri.setAttribute('fill', '#10b981');
-                    pumpStatus.setAttribute('fill', '#10b981');
-                    pumpStatus.textContent = 'RUNNING';
-                } else {
-                    pumpCircle.setAttribute('stroke', '#64748b');
-                    pumpTri.setAttribute('fill', '#64748b');
-                    pumpStatus.setAttribute('fill', '#ef4444');
-                    pumpStatus.textContent = 'STOPPED';
-                }
-
-                // Isolation Valve HV-101 Visuals
-                const isoColor = state.utilities.isoValveIn ? '#10b981' : '#ef4444';
-                document.getElementById('svg-iso-left').setAttribute('fill', isoColor);
-                document.getElementById('svg-iso-right').setAttribute('fill', isoColor);
-                const isoTxt = document.getElementById('svg-iso-text');
-                isoTxt.setAttribute('fill', isoColor);
-                isoTxt.textContent = state.utilities.isoValveIn ? 'OPEN' : 'SHUT';
-
-                // Manifold Visual
-                document.getElementById('svg-manifold-dot').setAttribute('fill', state.utilities.manifoldValve ? '#10b981' : '#ef4444');
-
-                // Control Valve Visuals
-                const cvPos = state.process.valvePosition;
-                const cvColor = cvPos > 5 ? '#10b981' : '#f59e0b';
-                document.getElementById('svg-cv-left').setAttribute('fill', cvColor);
-                document.getElementById('svg-cv-right').setAttribute('fill', cvColor);
-                document.getElementById('svg-cv-pos').textContent = `POS: ${cvPos.toFixed(0)}%`;
-
-                // Vessel & Transmitter Visuals
-                document.getElementById('svg-vessel-val').textContent = `${state.process.pvTrue.toFixed(2)} ${cfg.unit}`;
-                document.getElementById('svg-tx-ma').textContent = `${state.process.transmitterMa.toFixed(1)}mA`;
-                document.getElementById('svg-tx-circle').setAttribute('stroke', state.process.transmitterMa < 3.6 ? '#ef4444' : '#00f0ff');
-                document.getElementById('svg-flow-val').textContent = `${state.process.flowRate.toFixed(1)} m³/h`;
-
-                // Tank liquid level visual
-                const fillRatio = Math.min(1, Math.max(0.05, (state.process.pvTrue - state.process.lrv) / span));
-                const maxH = 195;
-                const h = fillRatio * maxH;
-                const tankFill = document.getElementById('svg-tank-fill');
-                if (tankFill) {
-                    tankFill.setAttribute('y', 335 - h);
-                    tankFill.setAttribute('height', h);
-                }
-
-                // Pipe Flow Animations
-                const isFlowing = state.running && state.utilities.isoValveIn && cvPos > 2;
-                ['pipe-flow-1', 'pipe-flow-2', 'pipe-flow-3', 'pipe-flow-4', 'pipe-flow-5'].forEach((id, idx) => {
-                    const pipe = document.getElementById(id);
-                    if (!pipe) return;
-                    if (idx === 0 && state.running) {
-                        pipe.classList.remove('opacity-0');
-                        pipe.classList.add('pipe-flow');
-                    } else if (idx === 1 && state.running) {
-                        pipe.classList.remove('opacity-0');
-                        pipe.classList.add('pipe-flow');
-                    } else if (idx >= 2 && isFlowing) {
-                        pipe.classList.remove('opacity-0');
-                        pipe.classList.add(cvPos > 50 ? 'pipe-flow-fast' : 'pipe-flow');
-                    } else {
-                        pipe.classList.add('opacity-0');
-                    }
-                });
-            }
-        }
-
-        // ============================================================================
-        // REAL-TIME TREND CANVAS RENDERER
-        // ============================================================================
-        let trendCtx = null;
-        function initTrendCanvas() {
-            const canvas = document.getElementById('trendCanvas');
-            trendCtx = canvas.getContext('2d');
-            resizeCanvas();
-            window.addEventListener('resize', resizeCanvas);
-        }
-
-        function resizeCanvas() {
-            const canvas = document.getElementById('trendCanvas');
-            if (!canvas) return;
-            const rect = canvas.parentElement.getBoundingClientRect();
-            canvas.width = rect.width;
-            canvas.height = rect.height;
-        }
-
-        function drawTrendGraph() {
-            if (!trendCtx) return;
-            const canvas = trendCtx.canvas;
-            const w = canvas.width;
-            const h = canvas.height;
-            const pad = 24;
-
-            trendCtx.clearRect(0, 0, w, h);
-
-            // Grid lines
-            trendCtx.strokeStyle = 'rgba(51, 65, 85, 0.4)';
-            trendCtx.lineWidth = 1;
-            for (let i = 0; i <= 4; i++) {
-                const y = pad + (i / 4) * (h - pad * 2);
-                trendCtx.beginPath();
-                trendCtx.moveTo(pad, y);
-                trendCtx.lineTo(w - 10, y);
-                trendCtx.stroke();
-
-                // Y-Axis Labels
-                const val = state.process.urv - (i / 4) * (state.process.urv - state.process.lrv);
-                trendCtx.fillStyle = '#64748b';
-                trendCtx.font = '10px JetBrains Mono';
-                trendCtx.fillText(val.toFixed(0), 4, y + 3);
-            }
-
-            const len = state.history.pv.length;
-            if (len < 2) return;
-
-            const span = state.process.urv - state.process.lrv;
-            const plotW = w - pad - 10;
-            const plotH = h - pad * 2;
-
-            function plotSeries(dataArr, color, isPercent = false) {
-                trendCtx.beginPath();
-                trendCtx.strokeStyle = color;
-                trendCtx.lineWidth = 2;
-                for (let i = 0; i < len; i++) {
-                    const x = pad + (i / (state.history.maxPoints - 1)) * plotW;
-                    const norm = isPercent ? (dataArr[i] / 100) : ((dataArr[i] - state.process.lrv) / span);
-                    const clamped = Math.max(0, Math.min(1, norm));
-                    const y = pad + plotH - clamped * plotH;
-                    if (i === 0) trendCtx.moveTo(x, y);
-                    else trendCtx.lineTo(x, y);
-                }
-                trendCtx.stroke();
-            }
-
-            // Plot OP% (Emerald), SP (Amber), PV (Cyan)
-            plotSeries(state.history.op, '#10b981', true);
-            plotSeries(state.history.sp, '#f59e0b', false);
-            plotSeries(state.history.pv, '#00f0ff', false);
-        }
-
-        // Modal Controls
-        function openTheoryModal() {
-            const m = document.getElementById('theory-modal');
-            m.classList.remove('hidden');
-            m.classList.add('flex');
-        }
-        function closeTheoryModal() {
-            const m = document.getElementById('theory-modal');
-            m.classList.add('hidden');
-            m.classList.remove('flex');
-        }
-    </script>
+    <div class="grid-2" style="margin-top:14px;">
+      <!-- Fluke 754 -->
+      <div class="fluke">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <strong style="color:#f59e0b;">FLUKE 754 Calibrator</strong>
+          <span style="font-size:11px;color:#cbd5e1;" id="flukeTarget">الجهاز: PT-101</span>
+        </div>
+        <div class="fluke-screen">
+          <div style="font-size:11px;display:flex;justify-content:space-between;">
+            <span id="flukeModeLabel">MODE: MEASURE (قياس)</span>
+            <span>HART 24V</span>
+          </div>
+          <div class="fluke-big" id="flukeDisplay">4.00 mA</div>
+          <div style="font-size:12px;" id="flukeSub">0.0% من المدى (0–10 Bar)</div>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button class="btn" onclick="setFlukeMode('MEASURE')">Measure (قياس)</button>
+          <button class="btn" onclick="setFlukeSource(4)">4 mA (0%)</button>
+          <button class="btn" onclick="setFlukeSource(8)">8 mA (25%)</button>
+          <button class="btn" onclick="setFlukeSource(12)">12 mA (50%)</button>
+          <button class="btn" onclick="setFlukeSource(16)">16 mA (75%)</button>
+          <button class="btn" onclick="setFlukeSource(20)">20 mA (100%)</button>
+        </div>
+      </div>
+
+      <!-- Info Card -->
+      <div class="panel">
+        <h3>معلومات الجهاز / الشرح</h3>
+        <div id="infoBox" style="font-size:13px;line-height:1.7;color:#cbd5e1;">
+          اضغط على أي جهاز في المخطط لعرض قراءته الحية وتفاصيل عمله، أو استخدم جهاز <strong>Fluke 754</strong> لحقن إشارات المعايرة (<code>4–20 mA</code>) واختبار استجابة الصمام.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 2: DIGITAL LOGIC LAB -->
+  <div id="tab-logic" class="hidden">
+    <div class="panel">
+      <h3>مختبر الدوائر الرقمية والإنترلوك (Interlock Logic Lab)</h3>
+      <p style="font-size:13px;color:var(--muted);margin-top:0;">
+        في المصانع، المضخة <code>P-101</code> ما تشتغل إلا إذا تحققت شروط السلامة عبر بوابات منطقية (<code>AND</code>, <code>OR</code>, <code>NOT</code>). جرّب تشغيل وإيقاف المفاتيح وشاهد النتيجة:
+      </p>
+
+      <div class="grid-2">
+        <div>
+          <div class="switch-row">
+            <div>
+              <strong>LSH-101 (مستوى الخزان كافٍ)</strong>
+              <div class="sub">المدخل A (1 = يوجد سائل، 0 = فارغ)</div>
+            </div>
+            <button class="btn" id="btnA" onclick="toggleInput('A')">0 (OFF)</button>
+          </div>
+          <div class="switch-row">
+            <div>
+              <strong>PS-101 (ضغط هواء الصمام سليم)</strong>
+              <div class="sub">المدخل B (1 = 20 PSI جاهز، 0 = مقطوع)</div>
+            </div>
+            <button class="btn" id="btnB" onclick="toggleInput('B')">0 (OFF)</button>
+          </div>
+          <div class="switch-row">
+            <div>
+              <strong>ESD (زر الإيقاف الطارئ)</strong>
+              <div class="sub">يمر عبر بوابة NOT (إذا ضغطته يتوقف كل شيء)</div>
+            </div>
+            <button class="btn" id="btnESD" onclick="toggleInput('ESD')">0 (آمن)</button>
+          </div>
+        </div>
+
+        <div class="gate-box">
+          <div style="font-size:12px;color:var(--muted);">المعادلة المنطقية لتشغيل المضخة:</div>
+          <div style="font-family:monospace;font-size:16px;font-weight:800;color:var(--amber);margin:8px 0;">
+            Pump = (A AND B) AND (NOT ESD)
+          </div>
+          <div style="display:flex;justify-content:center;gap:14px;margin:14px 0;font-size:13px;">
+            <div>AND: <strong id="andOut">0</strong></div>
+            <div>NOT ESD: <strong id="notOut">1</strong></div>
+          </div>
+          <div style="background:var(--card);padding:12px;border-radius:8px;border:1px solid var(--border);">
+            <span class="lamp" id="pumpLamp"></span>
+            <div style="font-weight:800;margin-top:6px;" id="logicResult">المضخة متوقفة (شروط السلامة غير مكتملة)</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 3: FAULTS & TROUBLESHOOTING -->
+  <div id="tab-faults" class="hidden">
+    <div class="panel">
+      <h3>محاكاة الأعطال والتشخيص (Fault Injection & Score)</h3>
+      <p style="font-size:13px;color:var(--muted);margin-top:0;">
+        ولّد عطلاً عشوائياً، ثم استخدم <strong>Fluke 754</strong> والمخطط لتكتشف السبب وتصلحه لكسب نقطة في عداد الأداء.
+      </p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;">
+        <button class="btn danger" onclick="injectFault('wire')">1. انقطاع سلك (0 mA Wire Break)</button>
+        <button class="btn danger" onclick="injectFault('air')">2. فقدان هواء الصمام (Air Loss)</button>
+        <button class="btn danger" onclick="injectFault('drift')">3. انحراف معايرة (Sensor Drift)</button>
+      </div>
+
+      <div id="faultPanel" class="hidden" style="background:var(--card);border:1px solid var(--red);border-radius:10px;padding:14px;">
+        <div style="font-weight:800;color:#fca5a5;margin-bottom:8px;">⚠️ يوجد عطل نشط في الحلقة!</div>
+        <div style="font-size:13px;margin-bottom:10px;" id="faultClue">افحص القراءة في المخطط وجهاز Fluke 754.</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn success" onclick="guessFix('wire')">إصلاح: توصيل سلك PT-101</button>
+          <button class="btn success" onclick="guessFix('air')">إصلاح: فتح خط هواء 20 PSI</button>
+          <button class="btn success" onclick="guessFix('drift')">إصلاح: إعادة معايرة الصفر (Zero Trim)</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  let state = {
+    pumpOn: false,
+    sp: 5.0,
+    pressure: 0.0,
+    valve: 0,
+    flukeMode: 'MEASURE',
+    sourceMa: null,
+    learnMode: false,
+    activeFault: null,
+    score: 0,
+    logic: { A: 0, B: 0, ESD: 0 }
+  };
+
+  const explanations = {
+    'P-101': '<strong>P-101 (مضخة التغذية):</strong> تدفع السائل أو الغاز داخل الخط لرفع الضغط داخل الخزان.',
+    'PCV-101': '<strong>PCV-101 (صمام تحكم هوائي):</strong> يستقبل إشارة 4–20 mA ويحولها (عبر محوّل I/P) إلى ضغط هواء (3–15 PSI) ليفتح أو يسكر تلقائياً.',
+    'V-101': '<strong>V-101 (الخزان المضغوط):</strong> الوعاء الذي نراقب الضغط بداخله لضمان عدم تجاوز حد الأمان.',
+    'PT-101': '<strong>PT-101 (مرسل الضغط):</strong> يحوّل الضغط (0–10 Bar) إلى تيار (4–20 mA). إذا انقطع السلك تصبح القراءة 0.0 mA.'
+  };
+
+  function openTab(name, btn) {
+    ['pid','logic','faults'].forEach(t => document.getElementById('tab-' + t).classList.add('hidden'));
+    document.getElementById('tab-' + name).classList.remove('hidden');
+    document.querySelectorAll('.tabs .btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+  }
+
+  function toggleLearn() {
+    state.learnMode = !state.learnMode;
+    document.getElementById('learnToggle').textContent = state.learnMode ? '📖 دليل الرموز: مفعّل' : '📖 دليل الرموز: متوقف';
+    document.getElementById('learnBanner').classList.toggle('hidden', !state.learnMode);
+  }
+
+  function inspect(tag) {
+    document.getElementById('infoBox').innerHTML = explanations[tag] || '';
+    document.getElementById('flukeTarget').textContent = 'الجهاز: ' + tag;
+  }
+
+  function togglePump() {
+    state.pumpOn = !state.pumpOn;
+    document.getElementById('pumpBtn').textContent = state.pumpOn ? '⏸ إيقاف المضخة' : '▶ تشغيل المضخة';
+    document.getElementById('dev-p101').classList.toggle('running', state.pumpOn);
+    updateSim();
+  }
+
+  function triggerESD() {
+    state.pumpOn = false;
+    state.pressure = 0;
+    state.valve = 0;
+    document.getElementById('pumpBtn').textContent = '▶ تشغيل المضخة';
+    document.getElementById('dev-p101').classList.remove('running');
+    alert('🛑 تم تفعيل الإيقاف الطارئ (ESD): أُوقفت المضخة وأُغلق الصمام فوراً.');
+    updateSim();
+  }
+
+  function updateSP(val) {
+    state.sp = parseFloat(val);
+    document.getElementById('spText').textContent = state.sp.toFixed(1) + ' Bar';
+    updateSim();
+  }
+
+  function setFlukeMode(mode) {
+    state.flukeMode = mode;
+    state.sourceMa = null;
+    document.getElementById('flukeModeLabel').textContent = 'MODE: MEASURE (قياس)';
+    updateSim();
+  }
+
+  function setFlukeSource(ma) {
+    state.flukeMode = 'SOURCE';
+    state.sourceMa = ma;
+    document.getElementById('flukeModeLabel').textContent = 'MODE: SOURCE (حقن إشارة)';
+    updateSim();
+  }
+
+  function injectFault(type) {
+    state.activeFault = type;
+    document.getElementById('faultPanel').classList.remove('hidden');
+    document.getElementById('sysBadge').textContent = 'عطل نشط';
+    document.getElementById('sysBadge').className = 'status-pill err';
+    const clues = {
+      wire: 'ملاحظة: قراءة مرسل الضغط PT-101 هبطت إلى 0.00 mA فجأة!',
+      air: 'ملاحظة: صمام التحكم PCV-101 لا يستجيب ويبقى مغلقاً (0%).',
+      drift: 'ملاحظة: هناك انحراف غير طبيعي في القراءة بمقدار +1.5 Bar.'
+    };
+    document.getElementById('faultClue').textContent = clues[type];
+    document.getElementById('dev-pt101').classList.toggle('fault', type === 'wire' || type === 'drift');
+    document.getElementById('dev-pcv').classList.toggle('fault', type === 'air');
+    updateSim();
+  }
+
+  function guessFix(choice) {
+    if (!state.activeFault) return;
+    if (choice === state.activeFault) {
+      state.score++;
+      document.getElementById('scoreVal').textContent = state.score;
+      state.activeFault = null;
+      document.getElementById('faultPanel').classList.add('hidden');
+      document.getElementById('sysBadge').textContent = 'طبيعي';
+      document.getElementById('sysBadge').className = 'status-pill ok';
+      document.getElementById('dev-pt101').classList.remove('fault');
+      document.getElementById('dev-pcv').classList.remove('fault');
+      alert('✅ أحسنت! تم تشخيص العطل وإصلاحه بنجاح (+1 نقطة).');
+      updateSim();
+    } else {
+      alert('❌ هذا ليس العطل الصحيح. ارجع للمخطط وافحص قراءة Fluke 754 بدقة.');
+    }
+  }
+
+  function toggleInput(key) {
+    state.logic[key] = state.logic[key] ? 0 : 1;
+    const btnMap = { A: 'btnA', B: 'btnB', ESD: 'btnESD' };
+    const btn = document.getElementById(btnMap[key]);
+    if (key === 'ESD') {
+      btn.textContent = state.logic.ESD ? '1 (خطر!)' : '0 (آمن)';
+      btn.classList.toggle('danger', !!state.logic.ESD);
+    } else {
+      btn.textContent = state.logic[key] ? '1 (ON)' : '0 (OFF)';
+      btn.classList.toggle('active', !!state.logic[key]);
+    }
+    const andRes = state.logic.A && state.logic.B ? 1 : 0;
+    const notRes = state.logic.ESD ? 0 : 1;
+    const out = andRes && notRes;
+    document.getElementById('andOut').textContent = andRes;
+    document.getElementById('notOut').textContent = notRes;
+    const lamp = document.getElementById('pumpLamp');
+    lamp.className = 'lamp ' + (state.logic.ESD ? 'trip' : (out ? 'on' : ''));
+    document.getElementById('logicResult').textContent = state.logic.ESD
+      ? 'إيقاف طارئ (ESD مفعّل)'
+      : (out ? '✅ المضخة P-101 تعمل الآن!' : 'المضخة متوقفة (شروط السلامة غير مكتملة)');
+  }
+
+  function updateSim() {
+    if (state.flukeMode === 'SOURCE' && state.sourceMa !== null) {
+      const pct = Math.round(((state.sourceMa - 4) / 16) * 100);
+      state.valve = state.activeFault === 'air' ? 0 : pct;
+      state.pressure = (pct / 100) * 10;
+    } else {
+      if (state.pumpOn) {
+        state.valve = state.activeFault === 'air' ? 0 : Math.round((state.sp / 10) * 100);
+        state.pressure = state.activeFault === 'air' ? 0 : state.sp;
+      } else {
+        state.valve = 0;
+        state.pressure = 0;
+      }
+    }
+
+    let shownPress = state.pressure + (state.activeFault === 'drift' ? 1.5 : 0);
+    let ma = state.activeFault === 'wire' ? 0.0 : (4 + (shownPress / 10) * 16);
+    ma = Math.max(0, Math.min(20, ma));
+
+    document.getElementById('val-p101').textContent = state.pumpOn ? 'ON' : 'OFF';
+    document.getElementById('val-pcv').textContent = state.valve + '%';
+    document.getElementById('val-press').textContent = shownPress.toFixed(1) + ' Bar';
+    document.getElementById('val-ma').textContent = ma.toFixed(1) + ' mA';
+
+    const dispMa = state.flukeMode === 'SOURCE' ? state.sourceMa : ma;
+    document.getElementById('flukeDisplay').textContent = dispMa.toFixed(2) + ' mA';
+    const pctText = state.activeFault === 'wire' && state.flukeMode === 'MEASURE'
+      ? 'خطأ: انقطاع سلك (Wire Break)'
+      : Math.round(((dispMa - 4) / 16) * 100) + '% من المدى (0–10 Bar)';
+    document.getElementById('flukeSub').textContent = pctText;
+  }
+
+  updateSim();
+</script>
 </body>
 </html>
