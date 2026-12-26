@@ -3,11 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>DCS-SCADA PRO v1.1 | محاكي الأتمتة والأجهزة الدقيقة</title>
+  <title>DCS-SCADA PRO v1.2 3D | محاكي الأتمتة والأجهزة الدقيقة</title>
   <style>
     :root {
-      --bg: #0b1120;
-      --panel: #111827;
+      --bg: #070d1a;
+      --panel: #0f172a;
       --card: #1e293b;
       --border: #334155;
       --text: #f8fafc;
@@ -20,12 +20,12 @@
     * { box-sizing: border-box; font-family: system-ui, -apple-system, 'Segoe UI', Tahoma, sans-serif; }
     body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 40px; }
     header {
-      background: #0f172a; border-bottom: 1px solid var(--border);
+      background: #0b1220; border-bottom: 1px solid var(--border);
       padding: 12px 16px; display: flex; flex-wrap: wrap; gap: 10px;
       align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 50;
     }
     .brand { display: flex; align-items: center; gap: 10px; }
-    .badge { background: var(--cyan); color: #0b1120; font-weight: 800; padding: 3px 8px; border-radius: 6px; font-size: 12px; }
+    .badge { background: linear-gradient(135deg, #06b6d4, #3b82f6); color: #fff; font-weight: 800; padding: 3px 9px; border-radius: 6px; font-size: 12px; }
     .score-box { background: var(--card); border: 1px solid var(--border); padding: 6px 12px; border-radius: 8px; font-size: 13px; display: flex; gap: 12px; align-items: center; }
     .score-num { color: var(--green); font-weight: 800; font-size: 15px; }
     .btn {
@@ -37,31 +37,54 @@
     .btn.danger { background: rgba(239,68,68,0.15); border-color: var(--red); color: #fca5a5; }
     .btn.danger:hover { background: var(--red); color: white; }
     .btn.success { background: rgba(16,185,129,0.15); border-color: var(--green); color: #6ee7b7; }
-    .tabs { display: flex; flex-wrap: wrap; gap: 8px; padding: 14px 16px 0; max-width: 1100px; margin: auto; }
-    .container { max-width: 1100px; margin: 14px auto; padding: 0 16px; display: grid; gap: 14px; }
+    .tabs { display: flex; flex-wrap: wrap; gap: 8px; padding: 14px 16px 0; max-width: 1120px; margin: auto; }
+    .container { max-width: 1120px; margin: 14px auto; padding: 0 16px; display: grid; gap: 14px; }
     .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
-    .panel h3 { margin: 0 0 12px; font-size: 15px; color: var(--cyan); display: flex; justify-content: space-between; align-items: center; }
+    .panel h3 { margin: 0 0 12px; font-size: 15px; color: var(--cyan); display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; align-items: center; }
     .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
     .hidden { display: none !important; }
 
-    /* P&ID Visual */
-    .pid-stage {
-      background: radial-gradient(#1e293b 1px, transparent 1px); background-size: 18px 18px;
-      border: 1px solid var(--border); border-radius: 10px; padding: 20px;
-      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-around; gap: 16px; position: relative;
+    /* 3D Plant Viewport */
+    .plant-viewport {
+      background: radial-gradient(circle at 50% 20%, #172554 0%, #090f1d 65%, #050811 100%);
+      border: 1px solid #334155;
+      border-radius: 12px;
+      overflow: hidden;
+      position: relative;
+      box-shadow: inset 0 0 40px rgba(0,0,0,0.7);
     }
-    .device {
-      background: var(--card); border: 2px solid var(--border); border-radius: 10px;
-      padding: 12px 16px; text-align: center; min-width: 120px; cursor: pointer; transition: 0.2s;
+    svg#plant3d { width: 100%; height: auto; display: block; max-height: 430px; }
+    .clickable { cursor: pointer; transition: filter 0.2s; }
+    .clickable:hover { filter: drop-shadow(0 0 10px rgba(6,182,212,0.85)); }
+
+    @keyframes flowAnim {
+      from { stroke-dashoffset: 40; }
+      to { stroke-dashoffset: 0; }
     }
-    .device:hover { border-color: var(--cyan); transform: translateY(-2px); }
-    .device.running { border-color: var(--green); box-shadow: 0 0 14px rgba(16,185,129,0.25); }
-    .device.fault { border-color: var(--red); animation: pulse 1s infinite; }
-    @keyframes pulse { 0%,100% { box-shadow: 0 0 0 rgba(239,68,68,0.4); } 50% { box-shadow: 0 0 18px rgba(239,68,68,0.8); } }
-    .tag { font-weight: 800; color: var(--amber); font-size: 14px; }
-    .val { font-size: 18px; font-weight: 800; margin: 4px 0; font-family: monospace; color: var(--cyan); }
-    .sub { font-size: 11px; color: var(--muted); }
-    .pipe { font-size: 20px; color: var(--muted); font-weight: bold; }
+    @keyframes signalAnim {
+      from { stroke-dashoffset: 24; }
+      to { stroke-dashoffset: 0; }
+    }
+    @keyframes spin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    .pipe-flow {
+      stroke-dasharray: 12 8;
+      animation: flowAnim 1s linear infinite;
+    }
+    .pipe-flow.stopped { animation-play-state: paused; opacity: 0.2; }
+    .sig-flow {
+      stroke-dasharray: 6 6;
+      animation: signalAnim 0.8s linear infinite;
+    }
+    .sig-flow.dead { animation-play-state: paused; stroke: #ef4444 !important; opacity: 0.4; }
+    .impeller-spin {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: spin 0.9s linear infinite;
+    }
+    .impeller-spin.stopped { animation-play-state: paused; }
 
     /* Fluke Calibrator */
     .fluke { background: #1e293b; border: 3px solid #f59e0b; border-radius: 12px; padding: 14px; }
@@ -71,15 +94,15 @@
     }
     .fluke-big { font-size: 28px; font-weight: 900; }
 
-    /* Logic Gates Lab */
+    /* Logic Lab */
     .switch-row { display: flex; align-items: center; justify-content: space-between; background: var(--card); padding: 10px 14px; border-radius: 8px; margin-bottom: 8px; border: 1px solid var(--border); }
     .lamp { width: 18px; height: 18px; border-radius: 50%; background: #334155; display: inline-block; transition: 0.2s; }
     .lamp.on { background: var(--green); box-shadow: 0 0 12px var(--green); }
     .lamp.trip { background: var(--red); box-shadow: 0 0 12px var(--red); }
-    .gate-box { background: #0f172a; border: 2px solid var(--cyan); border-radius: 10px; padding: 14px; text-align: center; margin: 10px 0; }
+    .gate-box { background: #0b1120; border: 2px solid var(--cyan); border-radius: 10px; padding: 14px; text-align: center; margin: 10px 0; }
     .tooltip-bar {
       background: rgba(6,182,212,0.12); border: 1px solid var(--cyan); color: #cffafe;
-      padding: 10px 14px; border-radius: 8px; font-size: 13px; margin-bottom: 10px;
+      padding: 10px 14px; border-radius: 8px; font-size: 13px;
     }
     input[type="range"] { width: 100%; accent-color: var(--cyan); }
     .status-pill { padding: 3px 8px; border-radius: 99px; font-size: 11px; font-weight: 700; }
@@ -91,10 +114,10 @@
 
 <header>
   <div class="brand">
-    <span class="badge">v1.1 PRO</span>
+    <span class="badge">v1.2 3D LIVE</span>
     <div>
       <div style="font-weight:800;font-size:15px;">DCS-SCADA PRO</div>
-      <div style="font-size:11px;color:var(--muted);">محاكي الأتمتة والأجهزة الدقيقة</div>
+      <div style="font-size:11px;color:var(--muted);">محطة التحكم والأجهزة الدقيقة التفاعلية</div>
     </div>
   </div>
   <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
@@ -107,52 +130,164 @@
 </header>
 
 <div class="tabs">
-  <button class="btn active" onclick="openTab('pid', this)">1. حلقة الضغط (P&ID)</button>
+  <button class="btn active" onclick="openTab('pid', this)">1. المحطة الحية (3D Plant)</button>
   <button class="btn" onclick="openTab('logic', this)">2. مختبر الدوائر الرقمية (Logic Lab)</button>
   <button class="btn" onclick="openTab('faults', this)">3. تشخيص الأعطال</button>
 </div>
 
 <div class="container">
-  <!-- Learn Mode Info Banner -->
   <div id="learnBanner" class="tooltip-bar hidden">
-    <strong>💡 وضع التعلّم مفعّل:</strong> اضغط على أي جهاز في المخطط (مثل <code>PT-101</code> أو <code>PCV-101</code> أو <code>P-101</code>) ليظهر لك شرحه البسيط هنا.
+    <strong>💡 وضع التعلّم مفعّل:</strong> اضغط على أي جهاز في المحطة ثلاثية الأبعاد (المضخة <code>P-101</code>، الصمام الهوائي <code>PCV-101</code>، الخزان <code>V-101</code>، أو مرسل الضغط <code>PT-101</code>) لتظهر لك وظيفته.
   </div>
 
-  <!-- TAB 1: P&ID + FLUKE -->
+  <!-- TAB 1: LIVE 3D PLANT -->
   <div id="tab-pid">
     <div class="panel">
       <h3>
-        <span>مخطط حلقة التحكم في الضغط (Pressure Loop)</span>
-        <span style="display:flex;gap:6px;">
+        <span>محطة التحكم في الضغط والتدفق (اضغط على أي جهاز لفحصه)</span>
+        <span style="display:flex;gap:6px;flex-wrap:wrap;">
           <button class="btn success" onclick="togglePump()" id="pumpBtn">▶ تشغيل المضخة</button>
           <button class="btn danger" onclick="triggerESD()">🛑 إيقاف طارئ ESD</button>
         </span>
       </h3>
 
-      <div class="pid-stage">
-        <div class="device" id="dev-p101" onclick="inspect('P-101')">
-          <div class="tag">P-101</div>
-          <div class="val" id="val-p101">OFF</div>
-          <div class="sub">مضخة التغذية</div>
-        </div>
-        <div class="pipe">⟵</div>
-        <div class="device" id="dev-pcv" onclick="inspect('PCV-101')">
-          <div class="tag">PCV-101</div>
-          <div class="val" id="val-pcv">0%</div>
-          <div class="sub">صمام تحكم هوائي</div>
-        </div>
-        <div class="pipe">⟵</div>
-        <div class="device" id="dev-v101" onclick="inspect('V-101')">
-          <div class="tag">V-101</div>
-          <div class="val" id="val-press">0.0 Bar</div>
-          <div class="sub">الخزان المضغوط</div>
-        </div>
-        <div class="pipe">⟵</div>
-        <div class="device" id="dev-pt101" onclick="inspect('PT-101')">
-          <div class="tag">PT-101</div>
-          <div class="val" id="val-ma">4.0 mA</div>
-          <div class="sub">مرسل الضغط</div>
-        </div>
+      <div class="plant-viewport">
+        <svg id="plant3d" viewBox="0 0 920 390" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <!-- 3D Vessel Metal Gradient -->
+            <linearGradient id="vesselMetal" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#1e293b"/>
+              <stop offset="28%" stop-color="#64748b"/>
+              <stop offset="52%" stop-color="#94a3b8"/>
+              <stop offset="80%" stop-color="#334155"/>
+              <stop offset="100%" stop-color="#0f172a"/>
+            </linearGradient>
+            <!-- 3D Liquid Gradient -->
+            <linearGradient id="liquidGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.9"/>
+              <stop offset="100%" stop-color="#0284c7" stop-opacity="0.75"/>
+            </linearGradient>
+            <!-- Pipe 3D Metallic -->
+            <linearGradient id="pipeGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#475569"/>
+              <stop offset="45%" stop-color="#cbd5e1"/>
+              <stop offset="100%" stop-color="#1e293b"/>
+            </linearGradient>
+            <!-- Valve Body 3D -->
+            <linearGradient id="valveGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#fbbf24"/>
+              <stop offset="100%" stop-color="#b45309"/>
+            </linearGradient>
+            <!-- Shadow -->
+            <radialGradient id="floorShadow" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#000000" stop-opacity="0.6"/>
+              <stop offset="100%" stop-color="#000000" stop-opacity="0"/>
+            </radialGradient>
+          </defs>
+
+          <!-- Perspective Industrial Grid Floor -->
+          <g opacity="0.22" stroke="#38bdf8" stroke-width="1">
+            <line x1="0" y1="310" x2="920" y2="310"/>
+            <line x1="0" y1="340" x2="920" y2="340"/>
+            <line x1="0" y1="375" x2="920" y2="375"/>
+            <line x1="120" y1="300" x2="20" y2="390"/>
+            <line x1="260" y1="300" x2="210" y2="390"/>
+            <line x1="400" y1="300" x2="390" y2="390"/>
+            <line x1="540" y1="300" x2="570" y2="390"/>
+            <line x1="680" y1="300" x2="750" y2="390"/>
+            <line x1="820" y1="300" x2="910" y2="390"/>
+          </g>
+
+          <!-- Floor Shadows -->
+          <ellipse cx="165" cy="316" rx="68" ry="14" fill="url(#floorShadow)"/>
+          <ellipse cx="390" cy="316" rx="52" ry="11" fill="url(#floorShadow)"/>
+          <ellipse cx="620" cy="322" rx="95" ry="18" fill="url(#floorShadow)"/>
+
+          <!-- MAIN 3D PIPE (Pump -> Valve -> Vessel) -->
+          <rect x="200" y="254" width="340" height="22" rx="4" fill="url(#pipeGrad)"/>
+          <line x1="205" y1="265" x2="535" y2="265" stroke="#38bdf8" stroke-width="6" class="pipe-flow stopped" id="flowLine1"/>
+
+          <!-- OUTLET 3D PIPE (Vessel -> PT-101 & Output) -->
+          <rect x="700" y="254" width="175" height="22" rx="4" fill="url(#pipeGrad)"/>
+          <line x1="705" y1="265" x2="870" y2="265" stroke="#38bdf8" stroke-width="6" class="pipe-flow stopped" id="flowLine2"/>
+
+          <!-- 4-20 mA Live Signal Cable (PT-101 -> DCS -> PCV-101) -->
+          <path d="M 780 120 L 780 48 L 390 48 L 390 128" fill="none" stroke="#1e293b" stroke-width="5"/>
+          <path d="M 780 120 L 780 48 L 390 48 L 390 128" fill="none" stroke="#22d3ee" stroke-width="2.5" class="sig-flow" id="signalCable"/>
+          <rect x="485" y="30" width="215" height="32" rx="8" fill="#0f172a" stroke="#06b6d4" stroke-width="1.5"/>
+          <text x="592" y="51" fill="#22d3ee" font-size="13" font-weight="800" text-anchor="middle" id="svgSignalText">4–20 mA HART: 4.00 mA</text>
+
+          <!-- 3D VESSEL V-101 -->
+          <g class="clickable" onclick="inspect('V-101')">
+            <!-- Legs -->
+            <rect x="556" y="275" width="14" height="44" fill="#334155"/>
+            <rect x="670" y="275" width="14" height="44" fill="#334155"/>
+            <!-- Cylinder Body -->
+            <rect x="540" y="105" width="160" height="190" fill="url(#vesselMetal)" stroke="#475569" stroke-width="1.5"/>
+            <!-- Glass Sight Window for Liquid Level -->
+            <rect x="572" y="125" width="96" height="150" rx="8" fill="#0b1220" stroke="#475569" stroke-width="2"/>
+            <rect x="574" y="273" width="92" height="0" rx="6" fill="url(#liquidGrad)" id="liquidRect"/>
+            <!-- Top Dome -->
+            <ellipse cx="620" cy="105" rx="80" ry="24" fill="url(#vesselMetal)" stroke="#64748b" stroke-width="1.5"/>
+            <!-- Bottom Dome -->
+            <ellipse cx="620" cy="295" rx="80" ry="22" fill="url(#vesselMetal)" stroke="#334155" stroke-width="1.5"/>
+            <!-- Pressure Readout Badge -->
+            <rect x="578" y="182" width="84" height="34" rx="6" fill="#070d1a" stroke="#06b6d4" stroke-width="1.5"/>
+            <text x="620" y="204" fill="#38bdf8" font-size="15" font-weight="900" font-family="monospace" text-anchor="middle" id="svgPress">0.0 Bar</text>
+            <text x="620" y="148" fill="#f8fafc" font-size="12" font-weight="800" text-anchor="middle">V-101</text>
+          </g>
+
+          <!-- 3D PNEUMATIC CONTROL VALVE PCV-101 -->
+          <g class="clickable" onclick="inspect('PCV-101')">
+            <!-- Actuator Dome -->
+            <path d="M 355 155 Q 390 120 425 155 Z" fill="url(#valveGrad)" stroke="#fef08a" stroke-width="1.2"/>
+            <rect x="355" y="155" width="70" height="10" rx="3" fill="#92400e"/>
+            <!-- Moving Valve Stem -->
+            <rect x="385" y="165" width="10" height="75" fill="#cbd5e1" id="valveStem"/>
+            <!-- Yoke Frame -->
+            <path d="M 366 165 L 366 232 M 414 165 L 414 232" stroke="#64748b" stroke-width="4"/>
+            <!-- Valve Body Flanges -->
+            <polygon points="355,240 390,265 355,290" fill="#d97706" stroke="#fbbf24" stroke-width="1.5"/>
+            <polygon points="425,240 390,265 425,290" fill="#d97706" stroke="#fbbf24" stroke-width="1.5"/>
+            <circle cx="390" cy="265" r="10" fill="#1e293b" stroke="#fbbf24" stroke-width="2"/>
+            <!-- Label -->
+            <rect x="348" y="300" width="84" height="32" rx="6" fill="#0f172a" stroke="#f59e0b" stroke-width="1"/>
+            <text x="390" y="314" fill="#fbbf24" font-size="11" font-weight="800" text-anchor="middle">PCV-101</text>
+            <text x="390" y="327" fill="#f8fafc" font-size="11" font-weight="700" font-family="monospace" text-anchor="middle" id="svgValve">POS: 0%</text>
+          </g>
+
+          <!-- 3D CENTRIFUGAL PUMP P-101 -->
+          <g class="clickable" onclick="inspect('P-101')">
+            <!-- Base Skids -->
+            <rect x="108" y="298" width="114" height="16" rx="4" fill="#334155" stroke="#475569"/>
+            <!-- Outer Casing -->
+            <circle cx="165" cy="265" r="42" fill="#1e293b" stroke="#64748b" stroke-width="4" id="pumpCasing"/>
+            <circle cx="165" cy="265" r="30" fill="#0f172a" stroke="#334155" stroke-width="2"/>
+            <!-- Spinning Impeller -->
+            <g class="impeller-spin stopped" id="pumpImpeller">
+              <line x1="165" y1="239" x2="165" y2="291" stroke="#38bdf8" stroke-width="6" stroke-linecap="round"/>
+              <line x1="139" y1="265" x2="191" y2="265" stroke="#38bdf8" stroke-width="6" stroke-linecap="round"/>
+              <line x1="146" y1="246" x2="184" y2="284" stroke="#0ea5e9" stroke-width="5" stroke-linecap="round"/>
+              <line x1="184" y1="246" x2="146" y2="284" stroke="#0ea5e9" stroke-width="5" stroke-linecap="round"/>
+            </g>
+            <circle cx="165" cy="265" r="9" fill="#cbd5e1"/>
+            <!-- Label -->
+            <rect x="120" y="182" width="90" height="32" rx="6" fill="#0f172a" stroke="#10b981" stroke-width="1"/>
+            <text x="165" y="196" fill="#34d399" font-size="11" font-weight="800" text-anchor="middle">P-101</text>
+            <text x="165" y="209" fill="#f8fafc" font-size="10" font-weight="700" text-anchor="middle" id="svgPumpText">STOPPED</text>
+          </g>
+
+          <!-- 3D PRESSURE TRANSMITTER PT-101 -->
+          <g class="clickable" onclick="inspect('PT-101')">
+            <!-- Impulse Tube -->
+            <rect x="774" y="175" width="12" height="80" fill="#64748b"/>
+            <!-- Transmitter Body -->
+            <circle cx="780" cy="148" r="32" fill="#0f172a" stroke="#06b6d4" stroke-width="4" id="ptRing"/>
+            <circle cx="780" cy="148" r="24" fill="#1e293b"/>
+            <text x="780" y="144" fill="#f59e0b" font-size="11" font-weight="900" text-anchor="middle">PT-101</text>
+            <text x="780" y="160" fill="#22d3ee" font-size="11" font-weight="800" font-family="monospace" text-anchor="middle" id="svgMa">4.0 mA</text>
+          </g>
+        </svg>
       </div>
 
       <div style="margin-top:14px;">
@@ -174,7 +309,7 @@
             <span>HART 24V</span>
           </div>
           <div class="fluke-big" id="flukeDisplay">4.00 mA</div>
-          <div style="font-size:12px;" id="flukeSub">0.0% من المدى (0–10 Bar)</div>
+          <div style="font-size:12px;" id="flukeSub">0% من المدى (0–10 Bar)</div>
         </div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;">
           <button class="btn" onclick="setFlukeMode('MEASURE')">Measure (قياس)</button>
@@ -190,7 +325,7 @@
       <div class="panel">
         <h3>معلومات الجهاز / الشرح</h3>
         <div id="infoBox" style="font-size:13px;line-height:1.7;color:#cbd5e1;">
-          اضغط على أي جهاز في المخطط لعرض قراءته الحية وتفاصيل عمله، أو استخدم جهاز <strong>Fluke 754</strong> لحقن إشارات المعايرة (<code>4–20 mA</code>) واختبار استجابة الصمام.
+          اضغط على أي جهاز في الرسم ثلاثي الأبعاد أعلاه لعرض قراءته الحية وتفاصيل عمله، أو استخدم <strong>Fluke 754</strong> لحقن إشارات المعايرة (<code>4–20 mA</code>) وشاهد استجابة الصمام ومستوى الخزان فوراً.
         </div>
       </div>
     </div>
@@ -200,69 +335,50 @@
   <div id="tab-logic" class="hidden">
     <div class="panel">
       <h3>مختبر الدوائر الرقمية والإنترلوك (Interlock Logic Lab)</h3>
-      <p style="font-size:13px;color:var(--muted);margin-top:0;">
-        في المصانع، المضخة <code>P-101</code> ما تشتغل إلا إذا تحققت شروط السلامة عبر بوابات منطقية (<code>AND</code>, <code>OR</code>, <code>NOT</code>). جرّب تشغيل وإيقاف المفاتيح وشاهد النتيجة:
-      </p>
-
       <div class="grid-2">
         <div>
           <div class="switch-row">
-            <div>
-              <strong>LSH-101 (مستوى الخزان كافٍ)</strong>
-              <div class="sub">المدخل A (1 = يوجد سائل، 0 = فارغ)</div>
-            </div>
+            <div><strong>LSH-101 (مستوى الخزان كافٍ)</strong><div class="sub">المدخل A</div></div>
             <button class="btn" id="btnA" onclick="toggleInput('A')">0 (OFF)</button>
           </div>
           <div class="switch-row">
-            <div>
-              <strong>PS-101 (ضغط هواء الصمام سليم)</strong>
-              <div class="sub">المدخل B (1 = 20 PSI جاهز، 0 = مقطوع)</div>
-            </div>
+            <div><strong>PS-101 (ضغط هواء الصمام سليم)</strong><div class="sub">المدخل B</div></div>
             <button class="btn" id="btnB" onclick="toggleInput('B')">0 (OFF)</button>
           </div>
           <div class="switch-row">
-            <div>
-              <strong>ESD (زر الإيقاف الطارئ)</strong>
-              <div class="sub">يمر عبر بوابة NOT (إذا ضغطته يتوقف كل شيء)</div>
-            </div>
+            <div><strong>ESD (زر الإيقاف الطارئ)</strong><div class="sub">بوابة NOT</div></div>
             <button class="btn" id="btnESD" onclick="toggleInput('ESD')">0 (آمن)</button>
           </div>
         </div>
-
         <div class="gate-box">
-          <div style="font-size:12px;color:var(--muted);">المعادلة المنطقية لتشغيل المضخة:</div>
           <div style="font-family:monospace;font-size:16px;font-weight:800;color:var(--amber);margin:8px 0;">
             Pump = (A AND B) AND (NOT ESD)
           </div>
-          <div style="display:flex;justify-content:center;gap:14px;margin:14px 0;font-size:13px;">
+          <div style="display:flex;justify-content:center;gap:14px;margin:12px 0;font-size:13px;">
             <div>AND: <strong id="andOut">0</strong></div>
             <div>NOT ESD: <strong id="notOut">1</strong></div>
           </div>
           <div style="background:var(--card);padding:12px;border-radius:8px;border:1px solid var(--border);">
             <span class="lamp" id="pumpLamp"></span>
-            <div style="font-weight:800;margin-top:6px;" id="logicResult">المضخة متوقفة (شروط السلامة غير مكتملة)</div>
+            <div style="font-weight:800;margin-top:6px;" id="logicResult">المضخة متوقفة</div>
           </div>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- TAB 3: FAULTS & TROUBLESHOOTING -->
+  <!-- TAB 3: FAULTS -->
   <div id="tab-faults" class="hidden">
     <div class="panel">
       <h3>محاكاة الأعطال والتشخيص (Fault Injection & Score)</h3>
-      <p style="font-size:13px;color:var(--muted);margin-top:0;">
-        ولّد عطلاً عشوائياً، ثم استخدم <strong>Fluke 754</strong> والمخطط لتكتشف السبب وتصلحه لكسب نقطة في عداد الأداء.
-      </p>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;">
         <button class="btn danger" onclick="injectFault('wire')">1. انقطاع سلك (0 mA Wire Break)</button>
         <button class="btn danger" onclick="injectFault('air')">2. فقدان هواء الصمام (Air Loss)</button>
         <button class="btn danger" onclick="injectFault('drift')">3. انحراف معايرة (Sensor Drift)</button>
       </div>
-
       <div id="faultPanel" class="hidden" style="background:var(--card);border:1px solid var(--red);border-radius:10px;padding:14px;">
-        <div style="font-weight:800;color:#fca5a5;margin-bottom:8px;">⚠️ يوجد عطل نشط في الحلقة!</div>
-        <div style="font-size:13px;margin-bottom:10px;" id="faultClue">افحص القراءة في المخطط وجهاز Fluke 754.</div>
+        <div style="font-weight:800;color:#fca5a5;margin-bottom:8px;">⚠️ يوجد عطل نشط في المحطة!</div>
+        <div style="font-size:13px;margin-bottom:10px;" id="faultClue"></div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
           <button class="btn success" onclick="guessFix('wire')">إصلاح: توصيل سلك PT-101</button>
           <button class="btn success" onclick="guessFix('air')">إصلاح: فتح خط هواء 20 PSI</button>
@@ -275,23 +391,16 @@
 
 <script>
   let state = {
-    pumpOn: false,
-    sp: 5.0,
-    pressure: 0.0,
-    valve: 0,
-    flukeMode: 'MEASURE',
-    sourceMa: null,
-    learnMode: false,
-    activeFault: null,
-    score: 0,
-    logic: { A: 0, B: 0, ESD: 0 }
+    pumpOn: false, sp: 5.0, pressure: 0.0, valve: 0,
+    flukeMode: 'MEASURE', sourceMa: null, learnMode: false,
+    activeFault: null, score: 0, logic: { A: 0, B: 0, ESD: 0 }
   };
 
   const explanations = {
-    'P-101': '<strong>P-101 (مضخة التغذية):</strong> تدفع السائل أو الغاز داخل الخط لرفع الضغط داخل الخزان.',
-    'PCV-101': '<strong>PCV-101 (صمام تحكم هوائي):</strong> يستقبل إشارة 4–20 mA ويحولها (عبر محوّل I/P) إلى ضغط هواء (3–15 PSI) ليفتح أو يسكر تلقائياً.',
-    'V-101': '<strong>V-101 (الخزان المضغوط):</strong> الوعاء الذي نراقب الضغط بداخله لضمان عدم تجاوز حد الأمان.',
-    'PT-101': '<strong>PT-101 (مرسل الضغط):</strong> يحوّل الضغط (0–10 Bar) إلى تيار (4–20 mA). إذا انقطع السلك تصبح القراءة 0.0 mA.'
+    'P-101': '<strong>P-101 (مضخة طرد مركزي):</strong> تضخ السائل داخل خط التغذية لرفع الضغط داخل الخزان. شفراتها تدور فعلياً عند التشغيل.',
+    'PCV-101': '<strong>PCV-101 (صمام تحكم هوائي):</strong> يستقبل إشارة 4–20 mA ويحولها لضغط هواء يرفع وينزل ساق الصمام للتحكم بالتدفق.',
+    'V-101': '<strong>V-101 (الخزان المضغوط):</strong> يحتوي على نافذة زجاجية تُظهر ارتفاع مستوى السائل وتغيّر الضغط داخله.',
+    'PT-101': '<strong>PT-101 (مرسل الضغط):</strong> يقيس الضغط (0–10 Bar) ويرسله كتيار 4–20 mA. إذا انقطع السلك يصبح 0.0 mA.'
   };
 
   function openTab(name, btn) {
@@ -315,16 +424,12 @@
   function togglePump() {
     state.pumpOn = !state.pumpOn;
     document.getElementById('pumpBtn').textContent = state.pumpOn ? '⏸ إيقاف المضخة' : '▶ تشغيل المضخة';
-    document.getElementById('dev-p101').classList.toggle('running', state.pumpOn);
     updateSim();
   }
 
   function triggerESD() {
-    state.pumpOn = false;
-    state.pressure = 0;
-    state.valve = 0;
+    state.pumpOn = false; state.pressure = 0; state.valve = 0;
     document.getElementById('pumpBtn').textContent = '▶ تشغيل المضخة';
-    document.getElementById('dev-p101').classList.remove('running');
     alert('🛑 تم تفعيل الإيقاف الطارئ (ESD): أُوقفت المضخة وأُغلق الصمام فوراً.');
     updateSim();
   }
@@ -336,15 +441,13 @@
   }
 
   function setFlukeMode(mode) {
-    state.flukeMode = mode;
-    state.sourceMa = null;
+    state.flukeMode = mode; state.sourceMa = null;
     document.getElementById('flukeModeLabel').textContent = 'MODE: MEASURE (قياس)';
     updateSim();
   }
 
   function setFlukeSource(ma) {
-    state.flukeMode = 'SOURCE';
-    state.sourceMa = ma;
+    state.flukeMode = 'SOURCE'; state.sourceMa = ma;
     document.getElementById('flukeModeLabel').textContent = 'MODE: SOURCE (حقن إشارة)';
     updateSim();
   }
@@ -355,13 +458,11 @@
     document.getElementById('sysBadge').textContent = 'عطل نشط';
     document.getElementById('sysBadge').className = 'status-pill err';
     const clues = {
-      wire: 'ملاحظة: قراءة مرسل الضغط PT-101 هبطت إلى 0.00 mA فجأة!',
-      air: 'ملاحظة: صمام التحكم PCV-101 لا يستجيب ويبقى مغلقاً (0%).',
-      drift: 'ملاحظة: هناك انحراف غير طبيعي في القراءة بمقدار +1.5 Bar.'
+      wire: 'قراءة PT-101 هبطت إلى 0.00 mA والسلك تحوّل للون الأحمر!',
+      air: 'صمام التحكم PCV-101 لا يستجيب ويبقى مغلقاً (0%).',
+      drift: 'هناك انحراف في القراءة بمقدار +1.5 Bar.'
     };
     document.getElementById('faultClue').textContent = clues[type];
-    document.getElementById('dev-pt101').classList.toggle('fault', type === 'wire' || type === 'drift');
-    document.getElementById('dev-pcv').classList.toggle('fault', type === 'air');
     updateSim();
   }
 
@@ -374,12 +475,10 @@
       document.getElementById('faultPanel').classList.add('hidden');
       document.getElementById('sysBadge').textContent = 'طبيعي';
       document.getElementById('sysBadge').className = 'status-pill ok';
-      document.getElementById('dev-pt101').classList.remove('fault');
-      document.getElementById('dev-pcv').classList.remove('fault');
       alert('✅ أحسنت! تم تشخيص العطل وإصلاحه بنجاح (+1 نقطة).');
       updateSim();
     } else {
-      alert('❌ هذا ليس العطل الصحيح. ارجع للمخطط وافحص قراءة Fluke 754 بدقة.');
+      alert('❌ هذا ليس العطل الصحيح. افحص قراءة Fluke 754 والمخطط.');
     }
   }
 
@@ -399,11 +498,10 @@
     const out = andRes && notRes;
     document.getElementById('andOut').textContent = andRes;
     document.getElementById('notOut').textContent = notRes;
-    const lamp = document.getElementById('pumpLamp');
-    lamp.className = 'lamp ' + (state.logic.ESD ? 'trip' : (out ? 'on' : ''));
+    document.getElementById('pumpLamp').className = 'lamp ' + (state.logic.ESD ? 'trip' : (out ? 'on' : ''));
     document.getElementById('logicResult').textContent = state.logic.ESD
       ? 'إيقاف طارئ (ESD مفعّل)'
-      : (out ? '✅ المضخة P-101 تعمل الآن!' : 'المضخة متوقفة (شروط السلامة غير مكتملة)');
+      : (out ? '✅ المضخة P-101 تعمل الآن!' : 'المضخة متوقفة');
   }
 
   function updateSim() {
@@ -411,31 +509,49 @@
       const pct = Math.round(((state.sourceMa - 4) / 16) * 100);
       state.valve = state.activeFault === 'air' ? 0 : pct;
       state.pressure = (pct / 100) * 10;
+    } else if (state.pumpOn) {
+      state.valve = state.activeFault === 'air' ? 0 : Math.round((state.sp / 10) * 100);
+      state.pressure = state.activeFault === 'air' ? 0 : state.sp;
     } else {
-      if (state.pumpOn) {
-        state.valve = state.activeFault === 'air' ? 0 : Math.round((state.sp / 10) * 100);
-        state.pressure = state.activeFault === 'air' ? 0 : state.sp;
-      } else {
-        state.valve = 0;
-        state.pressure = 0;
-      }
+      state.valve = 0; state.pressure = 0;
     }
 
-    let shownPress = state.pressure + (state.activeFault === 'drift' ? 1.5 : 0);
+    const shownPress = state.pressure + (state.activeFault === 'drift' ? 1.5 : 0);
     let ma = state.activeFault === 'wire' ? 0.0 : (4 + (shownPress / 10) * 16);
     ma = Math.max(0, Math.min(20, ma));
 
-    document.getElementById('val-p101').textContent = state.pumpOn ? 'ON' : 'OFF';
-    document.getElementById('val-pcv').textContent = state.valve + '%';
-    document.getElementById('val-press').textContent = shownPress.toFixed(1) + ' Bar';
-    document.getElementById('val-ma').textContent = ma.toFixed(1) + ' mA';
+    // Update 3D SVG Visuals
+    const flowing = (state.pumpOn || (state.flukeMode === 'SOURCE' && state.sourceMa > 4)) && state.valve > 0;
+    document.getElementById('pumpImpeller').classList.toggle('stopped', !state.pumpOn);
+    document.getElementById('pumpCasing').setAttribute('stroke', state.pumpOn ? '#10b981' : '#64748b');
+    document.getElementById('svgPumpText').textContent = state.pumpOn ? 'RUNNING' : 'STOPPED';
+    document.getElementById('flowLine1').classList.toggle('stopped', !flowing);
+    document.getElementById('flowLine2').classList.toggle('stopped', !flowing);
 
+    // Move valve stem
+    const stemOffset = (state.valve / 100) * 16;
+    document.getElementById('valveStem').setAttribute('y', 165 - stemOffset);
+    document.getElementById('svgValve').textContent = 'POS: ' + state.valve + '%';
+
+    // Update liquid level in 3D vessel
+    const maxH = 146;
+    const h = Math.max(0, Math.min(maxH, (Math.max(0, shownPress) / 10) * maxH));
+    document.getElementById('liquidRect').setAttribute('height', h);
+    document.getElementById('liquidRect').setAttribute('y', 273 - h);
+
+    // Readouts & fault colors
+    document.getElementById('svgPress').textContent = shownPress.toFixed(1) + ' Bar';
+    document.getElementById('svgMa').textContent = ma.toFixed(1) + ' mA';
+    document.getElementById('svgSignalText').textContent = '4–20 mA HART: ' + (state.flukeMode === 'SOURCE' ? state.sourceMa : ma).toFixed(2) + ' mA';
+    document.getElementById('signalCable').classList.toggle('dead', state.activeFault === 'wire');
+    document.getElementById('ptRing').setAttribute('stroke', state.activeFault === 'wire' ? '#ef4444' : '#06b6d4');
+
+    // Fluke screen
     const dispMa = state.flukeMode === 'SOURCE' ? state.sourceMa : ma;
     document.getElementById('flukeDisplay').textContent = dispMa.toFixed(2) + ' mA';
-    const pctText = state.activeFault === 'wire' && state.flukeMode === 'MEASURE'
+    document.getElementById('flukeSub').textContent = state.activeFault === 'wire' && state.flukeMode === 'MEASURE'
       ? 'خطأ: انقطاع سلك (Wire Break)'
       : Math.round(((dispMa - 4) / 16) * 100) + '% من المدى (0–10 Bar)';
-    document.getElementById('flukeSub').textContent = pctText;
   }
 
   updateSim();
